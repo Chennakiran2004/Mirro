@@ -23,7 +23,14 @@ describe('boardDocument', () => {
 
     const object = readObject(entry as Y.Map<unknown>)
 
-    expect(object).toMatchObject({ type: 'sticky', x: 10, y: 20, w: 160, h: 120, createdBy: 'user-1' })
+    expect(object).toMatchObject({
+      type: 'sticky',
+      x: 10,
+      y: 20,
+      w: 160,
+      h: 120,
+      createdBy: 'user-1',
+    })
   })
 
   it('removes connectors attached to a removed object', () => {

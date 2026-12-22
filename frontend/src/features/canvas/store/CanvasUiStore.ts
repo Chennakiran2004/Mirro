@@ -4,6 +4,7 @@ import type { Point, Viewport } from '../services/geometry'
 import { zoomLimits } from '../services/toolCatalog'
 import type { ShapeKind } from '@/shared/types/boardObject'
 
+import { defaultIconName } from '../services/iconLibrary'
 import type { ToolId } from '../services/toolCatalog'
 
 const clampZoom = (value: number) => {
@@ -20,6 +21,10 @@ export class CanvasUiStore {
   activeShape: ShapeKind = 'rectangle'
 
   isShapePickerOpen = false
+
+  activeIcon = defaultIconName
+
+  isIconPickerOpen = false
 
   zoom = 1
 
@@ -75,6 +80,7 @@ export class CanvasUiStore {
     this.activeTool = tool
     this.connectorSourceId = null
     this.isShapePickerOpen = false
+    this.isIconPickerOpen = false
   }
 
   toggleShapePicker() {
@@ -82,6 +88,18 @@ export class CanvasUiStore {
 
     this.setActiveTool('shape')
     this.isShapePickerOpen = isOpening
+  }
+
+  toggleIconPicker() {
+    const isOpening = !this.isIconPickerOpen
+
+    this.setActiveTool('icon')
+    this.isIconPickerOpen = isOpening
+  }
+
+  pickIcon(name: string) {
+    this.setActiveTool('icon')
+    this.activeIcon = name
   }
 
   pickShape(kind: ShapeKind) {

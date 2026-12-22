@@ -16,6 +16,8 @@ A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.m
 - Infinite canvas with pan and zoom, sticky notes, text, connectors, frames and a library of 12 diagram shapes (diamond, cylinder, hexagon, document and more)
 - Multi-select, resize, duplicate, copy and paste, undo and redo
 - A styling bar for fill colour, border colour, text size and alignment
+- Connectors that can be straight, elbow or curved, with arrowhead choices and labels
+- A searchable library of open-source icons (Lucide)
 - Board templates for a retrospective, a brainstorm and a kanban board
 - Export the whole board as a PNG image
 

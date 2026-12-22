@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { normalizeRect, rectContains, rectsIntersect, screenToWorld, worldToScreen } from './geometry'
+import {
+  normalizeRect,
+  rectContains,
+  rectsIntersect,
+  screenToWorld,
+  worldToScreen,
+} from './geometry'
 
 describe('geometry', () => {
   it('converts between screen and world coordinates', () => {
@@ -12,7 +18,12 @@ describe('geometry', () => {
   })
 
   it('normalizes a rectangle dragged in any direction', () => {
-    expect(normalizeRect({ x: 50, y: 80 }, { x: 10, y: 20 })).toEqual({ x: 10, y: 20, w: 40, h: 60 })
+    expect(normalizeRect({ x: 50, y: 80 }, { x: 10, y: 20 })).toEqual({
+      x: 10,
+      y: 20,
+      w: 40,
+      h: 60,
+    })
   })
 
   it('detects intersection and containment', () => {

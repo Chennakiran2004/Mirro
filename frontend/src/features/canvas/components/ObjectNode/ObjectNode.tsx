@@ -6,8 +6,10 @@ import { useTheme } from 'styled-components'
 import type { BoardObject } from '@/shared/types/boardObject'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
+import { defaultIconName } from '../../services/iconLibrary'
 import { getShape } from '../../services/shapeCatalog'
 import { ConnectorNode } from '../ConnectorNode'
+import { IconNode } from '../IconNode'
 
 type ObjectNodeProps = {
   id: string
@@ -179,6 +181,15 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
     )
   }
 
+  const renderIcon = () => (
+    <IconNode
+      name={object.icon ?? defaultIconName}
+      color={object.style.stroke ?? theme.colors.ink}
+      width={object.w}
+      height={object.h}
+    />
+  )
+
   const renderText = () => (
     <>
       <Rect width={object.w} height={object.h} fill="transparent" />
@@ -214,6 +225,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
     rect: renderRect,
     ellipse: renderEllipse,
     shape: renderShape,
+    icon: renderIcon,
     text: renderText,
     frame: renderFrame,
   }

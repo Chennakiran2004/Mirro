@@ -150,6 +150,7 @@ const runDiagram = async (context: JobContext, input: DiagramRequest): Promise<J
           h: 0,
           text: '',
           style: {},
+          routing: 'elbow',
           from: { objectId: fromId, anchor: 'center' },
           to: { objectId: toId, anchor: 'center' },
           aiOpId: context.jobId,

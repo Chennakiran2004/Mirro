@@ -6,6 +6,7 @@ import { useTheme } from 'styled-components'
 import type { BoardObject } from '@/shared/types/boardObject'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
+import { routeConnector } from '../../services/connectorRoute'
 import { worldToScreen } from '../../services/geometry'
 
 import { Editor } from './TextEditor.styles'
@@ -13,6 +14,10 @@ import { Editor } from './TextEditor.styles'
 const textPadding = 12
 
 const frameLabelHeight = 26
+
+const connectorLabelWidth = 150
+
+const connectorLabelHeight = 28
 
 const centeredTypes = ['rect', 'ellipse', 'shape']
 
@@ -55,7 +60,40 @@ export const TextEditor = observer(() => {
     }
   }
 
+  const buildConnectorStyle = (current: BoardObject): CSSProperties | null => {
+    const source = current.from ? session.objects.get(current.from.objectId) : undefined
+    const target = current.to ? session.objects.get(current.to.objectId) : undefined
+
+    if (!source || !target) {
+      return null
+    }
+
+    const center = worldToScreen(
+      routeConnector(source, target, current.routing).labelPoint,
+      viewport,
+    )
+
+    return {
+      left: center.x - (connectorLabelWidth / 2) * viewport.zoom,
+      top: center.y - (connectorLabelHeight / 2) * viewport.zoom,
+      width: connectorLabelWidth,
+      height: connectorLabelHeight,
+      padding: '4px 6px',
+      fontSize: 13,
+      fontWeight: 500,
+      textAlign: 'center',
+      background: theme.colors.paper,
+      transform: `scale(${viewport.zoom})`,
+    }
+  }
+
   const buildStyle = (current: BoardObject): CSSProperties => {
+    const connectorStyle = current.type === 'connector' ? buildConnectorStyle(current) : null
+
+    if (connectorStyle) {
+      return connectorStyle
+    }
+
     const isFrame = current.type === 'frame'
     const origin = worldToScreen(
       { x: current.x, y: isFrame ? current.y - frameLabelHeight : current.y },

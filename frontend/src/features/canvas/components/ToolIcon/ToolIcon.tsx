@@ -23,6 +23,10 @@ export const ToolIcon = (props: ToolIconProps) => {
     </>
   )
 
+  const renderIconTool = () => (
+    <path d="M10 3l2.1 4.4 4.9.7-3.5 3.4.8 4.8L10 14l-4.3 2.3.8-4.8L3 8.1l4.9-.7z" />
+  )
+
   const renderText = () => <path d="M5 5h10M10 5v10" />
 
   const renderConnector = () => <path d="M4 15L15 5M10 5h5v5" />
@@ -33,6 +37,7 @@ export const ToolIcon = (props: ToolIconProps) => {
     select: renderSelect,
     sticky: renderSticky,
     shape: renderShape,
+    icon: renderIconTool,
     text: renderText,
     connector: renderConnector,
     frame: renderFrame,

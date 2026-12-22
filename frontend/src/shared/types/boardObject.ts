@@ -3,6 +3,7 @@ export const objectTypes = [
   'rect',
   'ellipse',
   'shape',
+  'icon',
   'text',
   'connector',
   'frame',
@@ -27,6 +28,10 @@ export const shapeKinds = [
 
 export type ShapeKind = (typeof shapeKinds)[number]
 
+export type ConnectorRouting = 'straight' | 'elbow' | 'curved'
+
+export type ConnectorArrows = 'end' | 'both' | 'start' | 'none'
+
 export type Anchor = 'top' | 'right' | 'bottom' | 'left' | 'center'
 
 export type TextAlign = 'left' | 'center' | 'right'
@@ -47,6 +52,9 @@ export type BoardObject = {
   id: string
   type: ObjectType
   shape?: ShapeKind
+  icon?: string
+  routing?: ConnectorRouting
+  arrows?: ConnectorArrows
   x: number
   y: number
   w: number

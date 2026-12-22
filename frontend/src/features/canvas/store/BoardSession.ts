@@ -14,7 +14,7 @@ import {
   patchBoardObjects,
   removeBoardObjects,
 } from '../services/boardDocument'
-import type { NewObjectInput, ObjectPatch } from '../services/boardDocument'
+import type { NewObjectInput, ObjectChanges, ObjectPatch } from '../services/boardDocument'
 import { boardTemplates } from '../services/boardTemplates'
 import type { BoardTemplateId } from '../services/boardTemplates'
 import { rectContains, rectsIntersect, screenToWorld } from '../services/geometry'
@@ -436,10 +436,11 @@ export class BoardSession {
 
     const defaults = objectDefaults[type]
     const shape = type === 'shape' ? this.ui.activeShape : undefined
+    const icon = type === 'icon' ? this.ui.activeIcon : undefined
 
     const [id] = createBoardObjects(
       this.doc,
-      [{ type, shape, x: point.x - defaults.w / 2, y: point.y - defaults.h / 2 }],
+      [{ type, shape, icon, x: point.x - defaults.w / 2, y: point.y - defaults.h / 2 }],
       this.userId,
     )
 
@@ -643,6 +644,21 @@ export class BoardSession {
     this.undoManager.stopCapturing()
   }
 
+  applyConnectorOptions(changes: Pick<ObjectChanges, 'routing' | 'arrows'>) {
+    const connectors = this.selectedObjects.filter((object) => object.type === 'connector')
+
+    if (!this.canEdit || connectors.length === 0) {
+      return
+    }
+
+    patchBoardObjects(
+      this.doc,
+      connectors.map((connector) => ({ id: connector.id, changes })),
+      this.userId,
+    )
+    this.undoManager.stopCapturing()
+  }
+
   deleteSelected() {
     if (!this.canEdit || !this.ui.hasSelection) {
       return
@@ -765,6 +781,7 @@ export class BoardSession {
     const shapeInputs: NewObjectInput[] = shapes.map((object) => ({
       type: object.type,
       shape: object.shape,
+      icon: object.icon,
       x: object.x + pasteOffset,
       y: object.y + pasteOffset,
       w: object.w,
@@ -789,7 +806,10 @@ export class BoardSession {
           type: 'connector',
           x: 0,
           y: 0,
+          text: object.text,
           style: object.style,
+          routing: object.routing,
+          arrows: object.arrows,
           from: { ...object.from, objectId: fromId },
           to: { ...object.to, objectId: toId },
         },

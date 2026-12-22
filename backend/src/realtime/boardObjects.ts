@@ -18,6 +18,7 @@ const defaultStyles: Record<ObjectType, ObjectStyle> = {
   rect: { fill: '#FFFFFF', stroke: '#111111', fontSize: 16 },
   ellipse: { fill: '#FFFFFF', stroke: '#111111', fontSize: 16 },
   shape: { fill: '#FFFFFF', stroke: '#111111', fontSize: 16 },
+  icon: { stroke: '#111111' },
   text: { fill: '#111111', fontSize: 20 },
   frame: { stroke: '#111111', fontSize: 14 },
   connector: { stroke: '#111111' },

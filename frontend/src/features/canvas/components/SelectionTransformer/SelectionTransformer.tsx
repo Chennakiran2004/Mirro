@@ -40,7 +40,8 @@ export const SelectionTransformer = observer(() => {
   }, [selectionKey, isVisible])
 
   const limitSize = (oldBox: Box, newBox: Box) => {
-    const tooSmall = Math.abs(newBox.width) < minObjectSize || Math.abs(newBox.height) < minObjectSize
+    const tooSmall =
+      Math.abs(newBox.width) < minObjectSize || Math.abs(newBox.height) < minObjectSize
 
     return tooSmall ? oldBox : newBox
   }

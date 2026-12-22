@@ -13,6 +13,7 @@
     "@hocuspocus/provider": "^4.11.0",
     "axios": "^1.22.0",
     "konva": "^10.14.0",
+    "lucide": "^1.95.0",
     "mobx": "^7.1.8",
     "mobx-react-lite": "^5.1.4",
     "react": "^19.3.1",

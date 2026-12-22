@@ -1,5 +1,10 @@
 import { theme } from '@/shared/theme'
-import type { ObjectType, TextAlign } from '@/shared/types/boardObject'
+import type {
+  ConnectorArrows,
+  ConnectorRouting,
+  ObjectType,
+  TextAlign,
+} from '@/shared/types/boardObject'
 
 export type Swatch = {
   label: string
@@ -30,6 +35,19 @@ export const strokeSwatches: Swatch[] = [
   { label: 'Teal', value: '#0B7A6C' },
 ]
 
+export const routingOptions: Array<{ value: ConnectorRouting; label: string; path: string }> = [
+  { value: 'straight', label: 'Straight line', path: 'M3 16L17 4' },
+  { value: 'elbow', label: 'Elbow line', path: 'M3 16h7V4h7' },
+  { value: 'curved', label: 'Curved line', path: 'M3 16c8 0 6-12 14-12' },
+]
+
+export const arrowOptions: Array<{ value: ConnectorArrows; label: string; path: string }> = [
+  { value: 'end', label: 'Arrow at the end', path: 'M3 10h14M12 5l5 5-5 5' },
+  { value: 'both', label: 'Arrows at both ends', path: 'M3 10h14M12 5l5 5-5 5M8 5l-5 5 5 5' },
+  { value: 'start', label: 'Arrow at the start', path: 'M3 10h14M8 5l-5 5 5 5' },
+  { value: 'none', label: 'No arrows', path: 'M3 10h14' },
+]
+
 export const fontSizes = [12, 14, 16, 20, 24, 32, 40]
 
 export const defaultFontSize = 16
@@ -47,6 +65,7 @@ export const strokableTypes: ObjectType[] = [
   'rect',
   'ellipse',
   'shape',
+  'icon',
   'frame',
   'connector',
 ]

@@ -7,11 +7,13 @@ import { useBoardSession } from '../../providers/BoardSessionProvider'
 import { worldToScreen } from '../../services/geometry'
 import {
   alignableTypes,
+  arrowOptions,
   defaultAlignFor,
   defaultFontSize,
   fillSwatches,
   fillableTypes,
   fontSizes,
+  routingOptions,
   stepFontSize,
   strokableTypes,
   strokeSwatches,
@@ -84,6 +86,7 @@ export const StyleBar = observer(() => {
     selected.find((object) => strokableTypes.includes(object.type))?.style.stroke ?? '#111111'
   const currentSize =
     selected.find((object) => textTypes.includes(object.type))?.style.fontSize ?? defaultFontSize
+  const connector = selected.find((object) => object.type === 'connector')
   const alignSource = selected.find((object) => alignableTypes.includes(object.type))
   const currentAlign = alignSource
     ? (alignSource.style.textAlign ?? defaultAlignFor(alignSource.type))
@@ -254,6 +257,64 @@ export const StyleBar = observer(() => {
     )
   }
 
+  const renderOptionIcon = (path: string) => (
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={path} />
+    </svg>
+  )
+
+  const renderConnector = () => {
+    if (!connector) {
+      return null
+    }
+
+    const currentRouting = connector.routing ?? 'straight'
+    const currentArrows = connector.arrows ?? 'end'
+
+    return (
+      <Group>
+        <Divider />
+        {routingOptions.map((option) => (
+          <BarButton
+            key={option.value}
+            type="button"
+            $active={currentRouting === option.value}
+            aria-label={option.label}
+            aria-pressed={currentRouting === option.value}
+            title={option.label}
+            onClick={() => session.applyConnectorOptions({ routing: option.value })}
+          >
+            {renderOptionIcon(option.path)}
+          </BarButton>
+        ))}
+        <Divider />
+        {arrowOptions.map((option) => (
+          <BarButton
+            key={option.value}
+            type="button"
+            $active={currentArrows === option.value}
+            aria-label={option.label}
+            aria-pressed={currentArrows === option.value}
+            title={option.label}
+            onClick={() => session.applyConnectorOptions({ arrows: option.value })}
+          >
+            {renderOptionIcon(option.path)}
+          </BarButton>
+        ))}
+      </Group>
+    )
+  }
+
   const position = resolvePosition()
 
   return (
@@ -262,6 +323,7 @@ export const StyleBar = observer(() => {
       {renderStroke()}
       {renderSize()}
       {renderAlign()}
+      {renderConnector()}
     </Bar>
   )
 })
