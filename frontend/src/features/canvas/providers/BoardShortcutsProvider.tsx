@@ -1,0 +1,104 @@
+import { useEffect } from 'react'
+import type { ReactNode } from 'react'
+
+import { findToolByShortcut } from '../services/toolCatalog'
+import type { BoardSession } from '../store/BoardSession'
+
+import { useBoardSession } from './BoardSessionProvider'
+
+type BoardShortcutsProviderProps = {
+  children: ReactNode
+}
+
+const isTypingTarget = (target: EventTarget | null) => {
+  if (!(target instanceof HTMLElement)) {
+    return false
+  }
+
+  return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable
+}
+
+const handleCommandKey = (session: BoardSession, event: KeyboardEvent) => {
+  const key = event.key.toLowerCase()
+
+  const commands: Record<string, () => void> = {
+    a: session.selectAll,
+    c: session.copySelected,
+    v: session.paste,
+    d: session.duplicateSelected,
+    z: event.shiftKey ? session.redo : session.undo,
+    y: session.redo,
+  }
+
+  const command = commands[key]
+
+  if (!command) {
+    return
+  }
+
+  event.preventDefault()
+  command()
+}
+
+const handlePlainKey = (session: BoardSession, event: KeyboardEvent) => {
+  if (event.key === 'Delete' || event.key === 'Backspace') {
+    event.preventDefault()
+    session.deleteSelected()
+
+    return
+  }
+
+  if (event.key === 'Escape') {
+    session.ui.clearSelection()
+    session.ui.setActiveTool('select')
+
+    return
+  }
+
+  if (event.key === 'Enter' && session.ui.selectedIds.length === 1) {
+    const [selectedId] = session.ui.selectedIds
+
+    if (selectedId) {
+      event.preventDefault()
+      session.startEditing(selectedId)
+    }
+
+    return
+  }
+
+  const tool = findToolByShortcut(event.key)
+
+  if (tool) {
+    session.ui.setActiveTool(tool.id)
+  }
+}
+
+export const BoardShortcutsProvider = (props: BoardShortcutsProviderProps) => {
+  const { children } = props
+
+  const session = useBoardSession()
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target) || event.altKey) {
+        return
+      }
+
+      if (event.ctrlKey || event.metaKey) {
+        handleCommandKey(session, event)
+
+        return
+      }
+
+      handlePlainKey(session, event)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [session])
+
+  return <>{children}</>
+}

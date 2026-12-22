@@ -18,7 +18,7 @@ Start PostgreSQL and Redis:
 docker compose up -d
 ```
 
-Start the backend:
+Start the backend. `npm run dev` runs the REST API on port 4000 and the realtime server on port 1234:
 
 ```bash
 cd backend
@@ -39,6 +39,8 @@ npm run dev
 ```
 
 Open http://localhost:5173. The home page shows the API, PostgreSQL and Redis status.
+
+Open http://localhost:5173/board/demo in two tabs to see edits sync between them.
 
 ## Checks
 

@@ -1,32 +1,32 @@
-import { useParams } from 'react-router-dom'
-
 import { Button, TopBar } from '@/shared/components'
 
-import { CanvasSurface } from '../components/CanvasSurface'
+import { BoardStage } from '../components/BoardStage'
+import { ConnectionBadge } from '../components/ConnectionBadge'
+import { HistoryControl } from '../components/HistoryControl'
 import { ToolRail } from '../components/ToolRail'
 import { ZoomControl } from '../components/ZoomControl'
+import { useBoardSession } from '../providers/BoardSessionProvider'
 
 import { Page, Workspace } from './BoardPage.styles'
 
 export const BoardPage = () => {
-  const { boardId = '' } = useParams()
+  const session = useBoardSession()
 
   const renderActions = () => (
     <>
-      <Button variant="outlineOnInk" disabled>
-        History
-      </Button>
+      <ConnectionBadge />
+      <HistoryControl />
       <Button disabled>Share</Button>
     </>
   )
 
   const renderTopBar = () => (
-    <TopBar title="Untitled board" subtitle={`Board ${boardId}`} actions={renderActions()} />
+    <TopBar title="Untitled board" subtitle={`Board ${session.boardId}`} actions={renderActions()} />
   )
 
   const renderWorkspace = () => (
     <Workspace>
-      <CanvasSurface />
+      <BoardStage />
       <ToolRail />
       <ZoomControl />
     </Workspace>

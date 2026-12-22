@@ -2,8 +2,11 @@
   "name": "mirro-backend",
   "version": "0.1.0",
   "scripts": {
-    "dev": "tsx watch src/api.ts",
-    "start": "tsx src/api.ts",
+    "dev": "concurrently -n api,realtime -c blue,magenta \"npm:dev:api\" \"npm:dev:realtime\"",
+    "dev:api": "tsx watch src/api.ts",
+    "dev:realtime": "tsx watch src/realtime.ts",
+    "start:api": "tsx src/api.ts",
+    "start:realtime": "tsx src/realtime.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "prisma generate",
@@ -11,6 +14,7 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@hocuspocus/server": "^4.11.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "cors": "^2.8.6",
@@ -21,6 +25,7 @@
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
+    "yjs": "^13.6.33",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -28,6 +33,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "concurrently": "^10.1.0",
     "prisma": "^7.10.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",

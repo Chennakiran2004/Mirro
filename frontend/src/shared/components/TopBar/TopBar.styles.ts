@@ -17,11 +17,15 @@ export const Brand = styled(Link)`
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.space.md};
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
   text-decoration: none;
 `
 
 export const Title = styled.span`
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: ${({ theme }) => theme.fontSizes.lg};
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   white-space: nowrap;
@@ -32,10 +36,15 @@ export const Title = styled.span`
 export const Subtitle = styled.span`
   font-size: ${({ theme }) => theme.fontSizes.sm};
   color: ${({ theme }) => theme.colors.mutedOnInk};
+  flex: 0 100 auto;
+  min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 `
 
 export const Actions = styled.div`
+  flex: none;
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.space.md};

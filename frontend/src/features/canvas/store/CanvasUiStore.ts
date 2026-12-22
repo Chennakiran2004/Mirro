@@ -1,5 +1,6 @@
 import { makeAutoObservable } from 'mobx'
 
+import type { Point, Viewport } from '../services/geometry'
 import { zoomLimits } from '../services/toolCatalog'
 import type { ToolId } from '../services/toolCatalog'
 
@@ -13,6 +14,20 @@ export class CanvasUiStore {
   activeTool: ToolId = 'select'
 
   zoom = 1
+
+  panX = 0
+
+  panY = 0
+
+  viewportWidth = 0
+
+  viewportHeight = 0
+
+  selectedIds: string[] = []
+
+  editingId: string | null = null
+
+  connectorSourceId: string | null = null
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true })
@@ -30,19 +45,97 @@ export class CanvasUiStore {
     return this.zoom > zoomLimits.min
   }
 
+  get viewport(): Viewport {
+    return { zoom: this.zoom, panX: this.panX, panY: this.panY }
+  }
+
+  get viewportCenter(): Point {
+    return { x: this.viewportWidth / 2, y: this.viewportHeight / 2 }
+  }
+
+  get hasSelection() {
+    return this.selectedIds.length > 0
+  }
+
+  isSelected(id: string) {
+    return this.selectedIds.includes(id)
+  }
+
   setActiveTool(tool: ToolId) {
     this.activeTool = tool
+    this.connectorSourceId = null
+  }
+
+  setViewportSize(width: number, height: number) {
+    this.viewportWidth = width
+    this.viewportHeight = height
+  }
+
+  panBy(dx: number, dy: number) {
+    this.panX += dx
+    this.panY += dy
+  }
+
+  zoomAt(anchor: Point, nextZoom: number) {
+    const zoom = clampZoom(nextZoom)
+    const worldX = (anchor.x - this.panX) / this.zoom
+    const worldY = (anchor.y - this.panY) / this.zoom
+
+    this.zoom = zoom
+    this.panX = anchor.x - worldX * zoom
+    this.panY = anchor.y - worldY * zoom
   }
 
   zoomIn() {
-    this.zoom = clampZoom(this.zoom + zoomLimits.step)
+    this.zoomAt(this.viewportCenter, this.zoom + zoomLimits.step)
   }
 
   zoomOut() {
-    this.zoom = clampZoom(this.zoom - zoomLimits.step)
+    this.zoomAt(this.viewportCenter, this.zoom - zoomLimits.step)
   }
 
   resetZoom() {
-    this.zoom = 1
+    this.zoomAt(this.viewportCenter, 1)
+  }
+
+  select(ids: string[]) {
+    this.selectedIds = ids
+  }
+
+  toggleSelected(id: string) {
+    this.selectedIds = this.isSelected(id)
+      ? this.selectedIds.filter((selectedId) => selectedId !== id)
+      : [...this.selectedIds, id]
+  }
+
+  clearSelection() {
+    this.selectedIds = []
+  }
+
+  startEditing(id: string) {
+    this.editingId = id
+    this.selectedIds = [id]
+  }
+
+  stopEditing() {
+    this.editingId = null
+  }
+
+  setConnectorSource(id: string | null) {
+    this.connectorSourceId = id
+  }
+
+  dropMissing(existingIds: Set<string>) {
+    if (this.selectedIds.some((id) => !existingIds.has(id))) {
+      this.selectedIds = this.selectedIds.filter((id) => existingIds.has(id))
+    }
+
+    if (this.editingId && !existingIds.has(this.editingId)) {
+      this.editingId = null
+    }
+
+    if (this.connectorSourceId && !existingIds.has(this.connectorSourceId)) {
+      this.connectorSourceId = null
+    }
   }
 }

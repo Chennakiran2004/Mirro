@@ -23,3 +23,9 @@ export const zoomLimits = {
   max: 4,
   step: 0.1,
 } as const
+
+export const findToolByShortcut = (key: string) => {
+  const shortcut = key.toUpperCase()
+
+  return toolCatalog.find((tool) => tool.shortcut === shortcut)
+}

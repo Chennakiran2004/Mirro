@@ -1,0 +1,138 @@
+import * as Y from 'yjs'
+
+import type { BoardObject, ConnectorEnd, ObjectStyle, ObjectType } from '@/shared/types/boardObject'
+
+import { objectDefaults } from './objectDefaults'
+import { createZKey, frameZKey } from './zOrder'
+
+export const localOrigin = 'mirro-local'
+
+export type ObjectsMap = Y.Map<Y.Map<unknown>>
+
+export type NewObjectInput = {
+  type: ObjectType
+  x: number
+  y: number
+  w?: number
+  h?: number
+  text?: string
+  style?: ObjectStyle
+  from?: ConnectorEnd
+  to?: ConnectorEnd
+}
+
+export type ObjectChanges = Partial<Pick<BoardObject, 'x' | 'y' | 'w' | 'h' | 'text' | 'style' | 'z'>>
+
+export type ObjectPatch = {
+  id: string
+  changes: ObjectChanges
+}
+
+export const getObjectsMap = (doc: Y.Doc): ObjectsMap => doc.getMap('objects') as ObjectsMap
+
+export const readObject = (entry: Y.Map<unknown>): BoardObject => entry.toJSON() as BoardObject
+
+const buildObject = (input: NewObjectInput, userId: string): BoardObject => {
+  const defaults = objectDefaults[input.type]
+  const now = Date.now()
+
+  return {
+    id: crypto.randomUUID(),
+    type: input.type,
+    x: input.x,
+    y: input.y,
+    w: input.w ?? defaults.w,
+    h: input.h ?? defaults.h,
+    text: input.text ?? defaults.text,
+    style: { ...defaults.style, ...input.style },
+    z: input.type === 'frame' ? frameZKey() : createZKey(),
+    from: input.from,
+    to: input.to,
+    createdBy: userId,
+    createdAt: now,
+    updatedBy: userId,
+    updatedAt: now,
+  }
+}
+
+const toEntry = (object: BoardObject) => {
+  const entry = new Y.Map<unknown>()
+
+  Object.entries(object).forEach(([key, value]) => {
+    if (value !== undefined) {
+      entry.set(key, value)
+    }
+  })
+
+  return entry
+}
+
+export const createBoardObjects = (doc: Y.Doc, inputs: NewObjectInput[], userId: string) => {
+  const objects = getObjectsMap(doc)
+  const created = inputs.map((input) => buildObject(input, userId))
+
+  doc.transact(() => {
+    created.forEach((object) => {
+      objects.set(object.id, toEntry(object))
+    })
+  }, localOrigin)
+
+  return created.map((object) => object.id)
+}
+
+export const patchBoardObjects = (doc: Y.Doc, patches: ObjectPatch[], userId: string) => {
+  const objects = getObjectsMap(doc)
+  const now = Date.now()
+
+  doc.transact(() => {
+    patches.forEach((patch) => {
+      const entry = objects.get(patch.id)
+
+      if (!entry) {
+        return
+      }
+
+      Object.entries(patch.changes).forEach(([key, value]) => {
+        if (value !== undefined) {
+          entry.set(key, value)
+        }
+      })
+
+      entry.set('updatedBy', userId)
+      entry.set('updatedAt', now)
+    })
+  }, localOrigin)
+}
+
+const findAttachedConnectorIds = (objects: ObjectsMap, removedIds: Set<string>) => {
+  const attached: string[] = []
+
+  objects.forEach((entry, id) => {
+    const from = entry.get('from') as ConnectorEnd | undefined
+    const to = entry.get('to') as ConnectorEnd | undefined
+
+    const isAttached =
+      (from !== undefined && removedIds.has(from.objectId)) ||
+      (to !== undefined && removedIds.has(to.objectId))
+
+    if (isAttached) {
+      attached.push(id)
+    }
+  })
+
+  return attached
+}
+
+export const removeBoardObjects = (doc: Y.Doc, ids: string[]) => {
+  const objects = getObjectsMap(doc)
+  const removedIds = new Set(ids)
+  const connectorIds = findAttachedConnectorIds(objects, removedIds)
+
+  const allIds = [...removedIds, ...connectorIds]
+
+  doc.transact(() => {
+    allIds.forEach((id) => {
+      objects.delete(id)
+    })
+  }, localOrigin)
+}

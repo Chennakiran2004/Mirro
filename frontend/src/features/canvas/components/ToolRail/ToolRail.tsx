@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite'
 
-import { useCanvasUiStore } from '../../providers/CanvasUiStoreProvider'
+import { useBoardSession } from '../../providers/BoardSessionProvider'
 import { toolCatalog } from '../../services/toolCatalog'
 import type { ToolDefinition } from '../../services/toolCatalog'
 import { ToolIcon } from '../ToolIcon'
@@ -8,9 +8,9 @@ import { ToolIcon } from '../ToolIcon'
 import { Rail, ToolButton } from './ToolRail.styles'
 
 export const ToolRail = observer(() => {
-  const canvasUiStore = useCanvasUiStore()
+  const session = useBoardSession()
 
-  const { activeTool, setActiveTool } = canvasUiStore
+  const { activeTool, setActiveTool } = session.ui
 
   const renderTool = (tool: ToolDefinition) => {
     const isActive = tool.id === activeTool
