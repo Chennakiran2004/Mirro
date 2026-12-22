@@ -15,9 +15,16 @@ import {
   removeBoardObjects,
 } from '../services/boardDocument'
 import type { NewObjectInput, ObjectPatch } from '../services/boardDocument'
+import { boardTemplates } from '../services/boardTemplates'
+import type { BoardTemplateId } from '../services/boardTemplates'
 import { rectContains, rectsIntersect, screenToWorld } from '../services/geometry'
 import type { Point, Rect } from '../services/geometry'
-import { editOnCreateTypes, editableTypes, minObjectSize, objectDefaults } from '../services/objectDefaults'
+import {
+  editOnCreateTypes,
+  editableTypes,
+  minObjectSize,
+  objectDefaults,
+} from '../services/objectDefaults'
 
 import { BoardObjectsStore } from './BoardObjectsStore'
 import { CanvasUiStore } from './CanvasUiStore'
@@ -42,6 +49,8 @@ type BoardSessionOptions = {
 
 type ServerEventListener = (event: string) => void
 
+export type BoardExporter = (region: Rect) => Promise<void>
+
 type DragState = {
   anchorId: string
   origins: Map<string, Point>
@@ -57,6 +66,8 @@ const cursorIntervalMs = 50
 
 const cullingMarginPx = 200
 
+const exportPadding = 48
+
 const insertedTextWidth = 460
 
 const insertedLineHeight = 21
@@ -67,6 +78,10 @@ export class BoardSession {
   readonly boardId: string
 
   boardName: string
+
+  isExporting = false
+
+  private exporter: BoardExporter | null = null
 
   readonly role: BoardRole
 
@@ -123,6 +138,7 @@ export class BoardSession {
       | 'disposers'
       | 'clipboard'
       | 'dragState'
+      | 'exporter'
     >(
       this,
       {
@@ -138,6 +154,7 @@ export class BoardSession {
         disposers: false,
         clipboard: false,
         dragState: false,
+        exporter: false,
       },
       { autoBind: true },
     )
@@ -209,7 +226,31 @@ export class BoardSession {
     return this.role === 'OWNER'
   }
 
+  get contentBounds(): Rect | null {
+    const shapes = this.objects.all().filter((object) => object.type !== 'connector')
+
+    if (shapes.length === 0) {
+      return null
+    }
+
+    const left = Math.min(...shapes.map((shape) => shape.x))
+    const top = Math.min(...shapes.map((shape) => shape.y))
+    const right = Math.max(...shapes.map((shape) => shape.x + shape.w))
+    const bottom = Math.max(...shapes.map((shape) => shape.y + shape.h))
+
+    return {
+      x: left - exportPadding,
+      y: top - exportPadding,
+      w: right - left + exportPadding * 2,
+      h: bottom - top + exportPadding * 2,
+    }
+  }
+
   get visibleIds() {
+    if (this.isExporting) {
+      return this.objects.orderedIds
+    }
+
     const { viewport, viewportWidth, viewportHeight } = this.ui
 
     const start = screenToWorld({ x: -cullingMarginPx, y: -cullingMarginPx }, viewport)
@@ -266,7 +307,10 @@ export class BoardSession {
     const origin = this.getViewportPoint(0.08, 0.12)
     const wrappedLineCount = text
       .split('\n')
-      .reduce((total, line) => total + Math.max(1, Math.ceil(line.length / insertedCharsPerLine)), 0)
+      .reduce(
+        (total, line) => total + Math.max(1, Math.ceil(line.length / insertedCharsPerLine)),
+        0,
+      )
 
     const [id] = createBoardObjects(
       this.doc,
@@ -297,6 +341,41 @@ export class BoardSession {
 
     this.ui.select([objectId])
     this.ui.centerOn({ x: object.x + object.w / 2, y: object.y + object.h / 2 })
+  }
+
+  registerExporter(exporter: BoardExporter | null) {
+    this.exporter = exporter
+  }
+
+  async exportImage() {
+    const region = this.contentBounds
+
+    if (!region || !this.exporter || this.isExporting) {
+      return
+    }
+
+    this.ui.select([])
+    this.isExporting = true
+
+    try {
+      await this.exporter(region)
+    } finally {
+      runInAction(() => {
+        this.isExporting = false
+      })
+    }
+  }
+
+  applyTemplate(templateId: BoardTemplateId) {
+    const template = boardTemplates.find((candidate) => candidate.id === templateId)
+
+    if (!this.canEdit || !template) {
+      return
+    }
+
+    createBoardObjects(this.doc, template.build(this.getViewportPoint(0.1, 0.18)), this.userId)
+
+    this.undoManager.stopCapturing()
   }
 
   setBoardName(name: string) {
@@ -635,7 +714,9 @@ export class BoardSession {
       const fromId = object.from?.objectId
       const toId = object.to?.objectId
 
-      return fromId !== undefined && toId !== undefined && selected.has(fromId) && selected.has(toId)
+      return (
+        fromId !== undefined && toId !== undefined && selected.has(fromId) && selected.has(toId)
+      )
     })
   }
 

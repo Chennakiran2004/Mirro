@@ -1,25 +1,97 @@
 # Mirro
 
-Real-time collaborative whiteboard. Several people edit one board at once, edits made offline merge on reconnect, and every board keeps a version history.
+A real-time collaborative whiteboard with an AI facilitator. Several people edit one board at once, edits made offline merge on reconnect, and the AI groups sticky notes, draws diagrams from a sentence and summarises the board.
+
+![Animated overview of Mirro](docs/mirro-demo.gif)
+
+A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.mp4`](frontend/public/videos/mirro-demo.mp4).
+
+| Landing page | Board |
+| --- | --- |
+| ![Landing page](docs/landing.jpg) | ![A board built from the retrospective template](docs/board.jpg) |
 
 ## Features
 
-- Infinite canvas with sticky notes, rectangles, ellipses, text, connectors and frames
-- Live sync, cursors and presence through Yjs and Hocuspocus
-- Offline editing with automatic merge
-- Accounts, four board roles and share links, enforced on REST and on the socket
-- Saved board state with snapshots, compaction, named versions and restore
-- Comment threads on objects, mentions and notifications
-- REST API for board objects that writes into the live board
-- AI facilitator: sticky-note clustering, text-to-diagram and board summary, run as background jobs that any editor can undo
+**Canvas**
+- Infinite canvas with pan and zoom, sticky notes, rectangles, ellipses, text, connectors and frames
+- Multi-select, resize, duplicate, copy and paste, undo and redo
+- Board templates for a retrospective, a brainstorm and a kanban board
+- Export the whole board as a PNG image
 
-## Structure
+**Collaboration**
+- Live sync, cursors and presence, built on a CRDT so simultaneous edits never overwrite each other
+- Offline editing that merges automatically on reconnect
+- Comment threads on objects, mentions and notifications
+- Version history with named versions and one-click restore
+
+**AI facilitator**
+- Cluster sticky notes into labelled themes
+- Turn a sentence into a diagram on the board
+- Summarise the board into decisions, open questions and action items
+- Each AI change is one shared step that any editor can undo, and results are placed in free space instead of on top of existing content
+
+**Access**
+- Start a board with no account; sign in to keep and share it
+- Four roles (owner, editor, commenter, viewer), enforced on the REST API and on the WebSocket
+- Share links with a role chosen by the owner; anyone with a link can view, editing through a link needs an account
+- A public demo board that anyone can watch live
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser["Browser<br/>React, MobX, Konva, Yjs"]
+
+  subgraph Backend["Backend (one Node.js process)"]
+    API["REST API<br/>Express"]
+    Realtime["Realtime server<br/>Hocuspocus over WebSocket"]
+    Worker["AI job worker<br/>BullMQ"]
+  end
+
+  AI["AI service<br/>Python, FastAPI"]
+  Postgres[("PostgreSQL")]
+  Redis[("Redis")]
+  OpenAI["OpenAI API"]
+
+  Browser -- "HTTPS" --> API
+  Browser -- "WebSocket, Yjs updates" --> Realtime
+  API --> Postgres
+  Realtime -- "updates, snapshots, versions" --> Postgres
+  API -- "enqueue job" --> Redis
+  Redis --> Worker
+  Worker -- "HTTP" --> AI
+  AI --> OpenAI
+  Worker -- "apply result to the live board" --> Realtime
+```
+
+How the pieces fit:
+
+- **The Yjs document is the single source of truth for the canvas.** Each object is its own shared map, so two people changing different fields of the same object both keep their change. MobX holds only local UI state such as selection and zoom.
+- **One server-side writer.** REST calls, version restore and AI results all write through the same module into the live document, so every connected client sees them like any other edit.
+- **Persistence is an append-only update log** with periodic snapshots and compaction. A board survives a server restart and loads from the latest snapshot plus the updates after it.
+- **AI runs as background jobs.** The API returns immediately, a worker calls the Python service, validates the result, and applies it in one transaction tagged with the job ID so it can be undone as a unit.
+- **The AI service has two providers behind one interface:** a free deterministic mock for development and tests, and OpenAI. Clustering embeds the notes, groups them with agglomerative clustering, then asks the model for a label per group.
+
+## Tech stack
 
 | Folder | Contents |
 | --- | --- |
-| `frontend` | React, TypeScript, MobX, styled-components, React-Konva |
-| `backend` | Node.js, Express, Hocuspocus, Prisma, PostgreSQL, Redis |
-| `ai` | Python, FastAPI, scikit-learn and the OpenAI SDK |
+| `frontend` | React, TypeScript, MobX, styled-components, React-Konva, Yjs |
+| `backend` | Node.js, Express, Hocuspocus, Prisma, PostgreSQL, Redis, BullMQ |
+| `ai` | Python, FastAPI, scikit-learn, the OpenAI SDK |
+
+The frontend is organised by feature (`auth`, `boards`, `canvas`, `comments`, `history`, `ai`, `home`, `notifications`), each with its own components, routes, services, store and providers. The backend is organised by module, each layered as routes, controller, service and repository.
+
+## Measured performance
+
+Measured with `npm run test:load` on a 2-core development machine, all services local:
+
+| Scenario | Result |
+| --- | --- |
+| Load a board with 2,000 objects over WebSocket | 75 ms median, 82 ms worst of 5 |
+| Edit delivered to the other editors, 10 editors on one board | 4.6 ms median, 9.6 ms at the 95th percentile |
+
+These are local numbers with no network latency; expect higher figures once deployed.
 
 ## Run locally
 
@@ -69,6 +141,12 @@ Run in `backend` and in `frontend`:
 ```bash
 npm run typecheck
 npm test
+```
+
+Run in `ai`:
+
+```bash
+python -m pytest
 ```
 
 With the backend running, from `backend`:

@@ -13,6 +13,7 @@ import { roleLabels } from '@/shared/types/boardRole'
 
 import { BoardStage } from '../components/BoardStage'
 import { BoardTitle } from '../components/BoardTitle'
+import { ExportButton } from '../components/ExportButton'
 import { ConnectionBadge } from '../components/ConnectionBadge'
 import { HistoryControl } from '../components/HistoryControl'
 import { PanelToggle } from '../components/PanelToggle'
@@ -119,6 +120,7 @@ export const BoardPage = observer(() => {
       {renderAiToggle()}
       <PanelToggle panel="comments" label="Comments" />
       <PanelToggle panel="history" label="History" />
+      <ExportButton />
       {renderShareButton()}
       <NotificationBell isSignedIn={authStore.isSignedIn} />
       <UserMenu />

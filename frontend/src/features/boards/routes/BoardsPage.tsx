@@ -22,7 +22,7 @@ export const BoardsPage = observer((props: BoardsPageProps) => {
 
   const navigate = useNavigate()
 
-  const { boards, isLoading, isEmpty, isCreating, error, load, remove } = boardsStore
+  const { boards, isLoading, isEmpty, isCreating, error, load, rename, remove } = boardsStore
 
   useEffect(() => {
     void load()
@@ -61,7 +61,12 @@ export const BoardsPage = observer((props: BoardsPageProps) => {
   const renderBoards = () => (
     <Grid>
       {boards.map((board) => (
-        <BoardCard key={board.id} board={board} onDelete={(boardId) => void remove(boardId)} />
+        <BoardCard
+          key={board.id}
+          board={board}
+          onRename={(boardId, name) => void rename(boardId, name)}
+          onDelete={(boardId) => void remove(boardId)}
+        />
       ))}
     </Grid>
   )

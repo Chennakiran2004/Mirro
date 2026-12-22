@@ -40,7 +40,8 @@ const runCluster = async (context: JobContext, input: ClusterRequest): Promise<J
   const readNotes = () =>
     boardWriter.transact(context.boardId, (doc) =>
       listObjects(doc).filter(
-        (object) => requestedIds.has(object.id) && object.type === 'sticky' && object.text.trim().length > 0,
+        (object) =>
+          requestedIds.has(object.id) && object.type === 'sticky' && object.text.trim().length > 0,
       ),
     )
 
@@ -55,8 +56,12 @@ const runCluster = async (context: JobContext, input: ClusterRequest): Promise<J
   const moved = await boardWriter.transact(context.boardId, (doc) => {
     removeOperationObjects(doc, context.jobId)
 
-    const current = listObjects(doc).filter((object) => requestedIds.has(object.id) && object.type === 'sticky')
-    const plan = planClusters(result, current)
+    const objects = listObjects(doc)
+    const current = objects.filter(
+      (object) => requestedIds.has(object.id) && object.type === 'sticky',
+    )
+    const others = objects.filter((object) => !requestedIds.has(object.id))
+    const plan = planClusters(result, current, others)
     const previous = current.map((note) => ({ id: note.id, x: note.x, y: note.y }))
 
     plan.frames.forEach((frame) => {
@@ -88,10 +93,10 @@ const runCluster = async (context: JobContext, input: ClusterRequest): Promise<J
 
 const runDiagram = async (context: JobContext, input: DiagramRequest): Promise<JobOutcome> => {
   const result = await aiClient.diagram(input.prompt)
-  const plans = planDiagram(result, input.origin)
-
   await boardWriter.transact(context.boardId, (doc) => {
     removeOperationObjects(doc, context.jobId)
+
+    const plans = planDiagram(result, input.origin, listObjects(doc))
 
     const idsByKey = new Map<string, string>()
 
@@ -161,7 +166,11 @@ const runSummary = async (context: JobContext): Promise<JobOutcome> => {
 }
 
 export const aiProcessor = {
-  run(type: 'CLUSTER' | 'DIAGRAM' | 'SUMMARIZE', context: JobContext, input: unknown): Promise<JobOutcome> {
+  run(
+    type: 'CLUSTER' | 'DIAGRAM' | 'SUMMARIZE',
+    context: JobContext,
+    input: unknown,
+  ): Promise<JobOutcome> {
     if (type === 'CLUSTER') {
       return runCluster(context, input as ClusterRequest)
     }

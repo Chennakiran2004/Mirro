@@ -48,7 +48,60 @@ const columnSpacing = 260
 
 const rowSpacing = 130
 
-export const planClusters = (result: ClusterResult, notes: BoardObject[]): ClusterPlan => {
+const clearance = 48
+
+const frameLabelSpace = 28
+
+const maxPlacementPasses = 100
+
+type Box = {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.w + clearance &&
+  b.x < a.x + a.w + clearance &&
+  a.y < b.y + b.h + clearance &&
+  b.y < a.y + a.h + clearance
+
+const boundsOf = (boxes: Box[]): Box => {
+  const left = Math.min(...boxes.map((box) => box.x))
+  const top = Math.min(...boxes.map((box) => box.y))
+  const right = Math.max(...boxes.map((box) => box.x + box.w))
+  const bottom = Math.max(...boxes.map((box) => box.y + box.h))
+
+  return { x: left, y: top, w: right - left, h: bottom - top }
+}
+
+export const findFreeOffset = (area: Box, obstacles: BoardObject[]) => {
+  const solid = obstacles.filter((object) => object.type !== 'connector')
+
+  let offset = 0
+
+  for (let pass = 0; pass < maxPlacementPasses; pass += 1) {
+    const candidate = { ...area, y: area.y + offset }
+    const blocking = solid.filter((object) => overlaps(candidate, object))
+
+    if (blocking.length === 0) {
+      break
+    }
+
+    const lowestEdge = Math.max(...blocking.map((object) => object.y + object.h))
+
+    offset = lowestEdge + clearance - area.y
+  }
+
+  return offset
+}
+
+export const planClusters = (
+  result: ClusterResult,
+  notes: BoardObject[],
+  obstacles: BoardObject[] = [],
+): ClusterPlan => {
   const notesById = new Map(notes.map((note) => [note.id, note]))
   const cellW = Math.max(...notes.map((note) => note.w)) + noteGap
   const cellH = Math.max(...notes.map((note) => note.h)) + noteGap
@@ -85,7 +138,20 @@ export const planClusters = (result: ClusterResult, notes: BoardObject[]): Clust
     frameX += w + frameGap
   })
 
-  return { frames, moves }
+  if (frames.length === 0) {
+    return { frames, moves }
+  }
+
+  const area = boundsOf(frames)
+  const offset = findFreeOffset(
+    { ...area, y: area.y - frameLabelSpace, h: area.h + frameLabelSpace },
+    obstacles,
+  )
+
+  return {
+    frames: frames.map((frame) => ({ ...frame, y: frame.y + offset })),
+    moves: moves.map((move) => ({ ...move, y: move.y + offset })),
+  }
 }
 
 const computeDepths = (result: DiagramResult) => {
@@ -118,7 +184,11 @@ const computeDepths = (result: DiagramResult) => {
   return depths
 }
 
-export const planDiagram = (result: DiagramResult, origin: Point): NodePlan[] => {
+export const planDiagram = (
+  result: DiagramResult,
+  origin: Point,
+  obstacles: BoardObject[] = [],
+): NodePlan[] => {
   const depths = computeDepths(result)
   const columns = new Map<number, string[]>()
 
@@ -153,5 +223,11 @@ export const planDiagram = (result: DiagramResult, origin: Point): NodePlan[] =>
     })
   })
 
-  return plans
+  if (plans.length === 0) {
+    return plans
+  }
+
+  const offset = findFreeOffset(boundsOf(plans), obstacles)
+
+  return plans.map((plan) => ({ ...plan, y: plan.y + offset }))
 }

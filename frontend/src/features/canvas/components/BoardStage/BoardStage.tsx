@@ -6,11 +6,13 @@ import { Layer, Rect, Stage } from 'react-konva'
 import { useTheme } from 'styled-components'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
+import { exportStageRegion, waitForPaint } from '../../services/exportImage'
 import { normalizeRect } from '../../services/geometry'
 import type { Point } from '../../services/geometry'
 import { ObjectNode } from '../ObjectNode'
 import { RemoteCursors } from '../RemoteCursors'
 import { SelectionTransformer } from '../SelectionTransformer'
+import { TemplatePicker } from '../TemplatePicker'
 import { TextEditor } from '../TextEditor'
 
 import { EmptyHint, Surface } from './BoardStage.styles'
@@ -33,6 +35,7 @@ export const BoardStage = observer(() => {
   const { ui, objects } = session
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<Konva.Stage>(null)
   const panOriginRef = useRef<Point | null>(null)
 
   const [marquee, setMarquee] = useState<Marquee | null>(null)
@@ -58,6 +61,22 @@ export const BoardStage = observer(() => {
       observer.disconnect()
     }
   }, [ui])
+
+  useEffect(() => {
+    session.registerExporter(async (region) => {
+      await waitForPaint()
+
+      const stage = stageRef.current
+
+      if (stage) {
+        await exportStageRegion(stage, region, session.ui.viewport, session.boardName)
+      }
+    })
+
+    return () => {
+      session.registerExporter(null)
+    }
+  }, [session])
 
   useEffect(() => {
     const isTyping = (target: EventTarget | null) =>
@@ -233,6 +252,7 @@ export const BoardStage = observer(() => {
 
   const renderStage = () => (
     <Stage
+      ref={stageRef}
       width={ui.viewportWidth}
       height={ui.viewportHeight}
       x={ui.panX}
@@ -266,7 +286,7 @@ export const BoardStage = observer(() => {
       return <EmptyHint>This board is empty.</EmptyHint>
     }
 
-    return <EmptyHint>Pick a tool on the left, then click the board to add it.</EmptyHint>
+    return <TemplatePicker onPick={session.applyTemplate} />
   }
 
   const cell = theme.sizes.gridCell * ui.zoom

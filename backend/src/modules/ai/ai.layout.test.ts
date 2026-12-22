@@ -22,7 +22,12 @@ const buildNote = (id: string, x: number, y: number): BoardObject => ({
 
 describe('planClusters', () => {
   it('places every note inside the frame of its cluster', () => {
-    const notes = [buildNote('a', 0, 0), buildNote('b', 300, 40), buildNote('c', 600, 10), buildNote('d', 50, 200)]
+    const notes = [
+      buildNote('a', 0, 0),
+      buildNote('b', 300, 40),
+      buildNote('c', 600, 10),
+      buildNote('d', 50, 200),
+    ]
     const plan = planClusters(
       {
         clusters: [
@@ -97,5 +102,54 @@ describe('planDiagram', () => {
     )
 
     expect(plans).toHaveLength(2)
+  })
+})
+
+describe('placement around existing content', () => {
+  const boxesOverlap = (a: { x: number; y: number; w: number; h: number }, b: BoardObject) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+  it('moves cluster frames below content that is in the way', () => {
+    const notes = [buildNote('a', 0, 0), buildNote('b', 200, 0)]
+    const blocker = { ...buildNote('blocker', 0, 220), w: 600, h: 300 }
+    const plan = planClusters({ clusters: [{ label: 'Only', noteIds: ['a', 'b'] }] }, notes, [
+      blocker,
+    ])
+
+    plan.frames.forEach((frame) => {
+      expect(boxesOverlap(frame, blocker)).toBe(false)
+      expect(frame.y).toBeGreaterThan(blocker.y + blocker.h)
+    })
+
+    plan.moves.forEach((move) => {
+      expect(move.y).toBeGreaterThan(blocker.y + blocker.h)
+    })
+  })
+
+  it('keeps the usual position when nothing is in the way', () => {
+    const notes = [buildNote('a', 0, 0), buildNote('b', 200, 0)]
+    const clusters = { clusters: [{ label: 'Only', noteIds: ['a', 'b'] }] }
+    const farAway = buildNote('far', 5000, 5000)
+
+    expect(planClusters(clusters, notes, [farAway])).toEqual(planClusters(clusters, notes))
+  })
+
+  it('moves a diagram below content at its origin', () => {
+    const blocker = { ...buildNote('blocker', -200, -200), w: 1200, h: 400 }
+    const plans = planDiagram(
+      {
+        nodes: [
+          { key: 'a', label: 'A', shape: 'rect' },
+          { key: 'b', label: 'B', shape: 'rect' },
+        ],
+        edges: [{ source: 'a', target: 'b' }],
+      },
+      { x: 0, y: 0 },
+      [blocker],
+    )
+
+    plans.forEach((plan) => {
+      expect(boxesOverlap(plan, blocker)).toBe(false)
+    })
   })
 })

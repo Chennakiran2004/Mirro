@@ -60,3 +60,24 @@ export const DeleteButton = styled.button`
     background: ${({ theme }) => theme.colors.surfaceHover};
   }
 `
+
+export const RenameButton = styled(DeleteButton)`
+  color: ${({ theme }) => theme.colors.ink};
+`
+
+export const Actions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.xs};
+`
+
+export const NameInput = styled.input`
+  width: 100%;
+  height: 32px;
+  padding: 0 ${({ theme }) => theme.space.sm};
+  border: 1px solid ${({ theme }) => theme.colors.accent};
+  border-radius: ${({ theme }) => theme.radii.md};
+  font-family: inherit;
+  font-size: ${({ theme }) => theme.fontSizes.lg};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+`

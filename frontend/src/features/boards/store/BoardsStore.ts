@@ -68,6 +68,22 @@ export class BoardsStore {
     }
   }
 
+  async rename(boardId: string, name: string) {
+    try {
+      const renamed = await boardsService.rename(boardId, name)
+
+      runInAction(() => {
+        this.boards = this.boards.map((board) =>
+          board.id === boardId ? { ...board, name: renamed.name } : board,
+        )
+      })
+    } catch (error) {
+      runInAction(() => {
+        this.error = getErrorMessage(error)
+      })
+    }
+  }
+
   async remove(boardId: string) {
     try {
       await boardsService.remove(boardId)

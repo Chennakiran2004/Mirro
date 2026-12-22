@@ -12,7 +12,6 @@ import { HomeHero } from '../components/HomeHero'
 import { LandingFooter } from '../components/LandingFooter'
 import { LandingHeader } from '../components/LandingHeader'
 import { NameBoardDialog } from '../components/NameBoardDialog'
-import { StackStrip } from '../components/StackStrip'
 import { StepsSection } from '../components/StepsSection'
 import { landingPaths } from '../services/landingContent'
 import { quickStart } from '../services/quickStart'
@@ -70,7 +69,6 @@ export const HomePage = observer(() => {
       <FeatureGrid />
       <StepsSection />
       <DiagramSection />
-      <StackStrip />
       <ClosingCall isStarting={isStarting} onStart={startBoard} onWatchDemo={openDemo} />
     </main>
   )

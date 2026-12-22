@@ -69,14 +69,3 @@ export const diagramExample = {
   prompt: 'Login flow for a food delivery app with OTP',
   nodes: ['User', 'Enter phone', 'Verify OTP', 'Home'],
 }
-
-export const techStack = [
-  'React',
-  'TypeScript',
-  'Yjs CRDT',
-  'Node.js',
-  'PostgreSQL',
-  'Redis',
-  'Python',
-  'OpenAI',
-]
