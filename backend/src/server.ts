@@ -1,7 +1,7 @@
 import { createApp } from './app'
 import { env } from './config/env'
 import { aiQueue } from './modules/ai/ai.queue'
-import { ensureDemoBoard } from './realtime/demoBoard'
+import { ensureDemoBoard, seedDemoBoard } from './realtime/demoBoard'
 import { boardPersistence } from './realtime/persistence'
 import { getRealtimeServer } from './realtime/server'
 import { connectRedis, redis } from './shared/cache/redis'
@@ -15,6 +15,7 @@ const start = async () => {
   const realtime = getRealtimeServer()
 
   await realtime.listen()
+  await seedDemoBoard()
 
   logger.info(`Realtime server listening on ws://localhost:${env.REALTIME_PORT}`)
 

@@ -1,6 +1,6 @@
 import styled from 'styled-components'
 
-import { Container } from '../landing.styles'
+import { ActionRow, Container } from '../landing.styles'
 
 export const Hero = styled.section`
   background-color: ${({ theme }) => theme.colors.paper};
@@ -13,10 +13,10 @@ export const Hero = styled.section`
 
 export const Inner = styled(Container)`
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: 56px;
-  padding-top: 80px;
+  gap: 44px;
+  padding-top: 64px;
   padding-bottom: 96px;
 
   @media (max-width: 720px) {
@@ -27,21 +27,22 @@ export const Inner = styled(Container)`
 `
 
 export const Intro = styled.div`
-  flex: 1 1 420px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 22px;
   min-width: 0;
+  text-align: center;
 `
 
 export const Media = styled.div`
-  flex: 1.25 1 480px;
+  width: 100%;
+  max-width: 960px;
   min-width: 0;
   padding-right: 10px;
 `
 
 export const Tag = styled.span`
-  align-self: flex-start;
   padding: 6px ${({ theme }) => theme.space.md};
   background: ${({ theme }) => theme.colors.ink};
   color: ${({ theme }) => theme.colors.onInk};
@@ -54,7 +55,7 @@ export const Tag = styled.span`
 
 export const Headline = styled.h1`
   margin: 0;
-  font-size: clamp(42px, 5vw, 68px);
+  font-size: clamp(42px, 5.6vw, 76px);
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.03em;
@@ -68,8 +69,12 @@ export const Highlight = styled.span`
 
 export const Lead = styled.p`
   margin: 0;
-  max-width: 520px;
+  max-width: 680px;
   font-size: 20px;
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.muted};
+`
+
+export const Actions = styled(ActionRow)`
+  justify-content: center;
 `

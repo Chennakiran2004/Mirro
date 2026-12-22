@@ -1,8 +1,18 @@
-import { ActionRow, PrimaryLink } from '../landing.styles'
+import { PrimaryLink } from '../landing.styles'
 import { PromoVideo } from '../PromoVideo'
 import { WatchDemoButton } from '../WatchDemoButton'
 
-import { Headline, Hero, Highlight, Inner, Intro, Lead, Media, Tag } from './HomeHero.styles'
+import {
+  Actions,
+  Headline,
+  Hero,
+  Highlight,
+  Inner,
+  Intro,
+  Lead,
+  Media,
+  Tag,
+} from './HomeHero.styles'
 
 type HomeHeroProps = {
   startPath: string
@@ -26,10 +36,10 @@ export const HomeHero = (props: HomeHeroProps) => {
   )
 
   const renderActions = () => (
-    <ActionRow>
+    <Actions>
       <PrimaryLink to={startPath}>Start a board, free</PrimaryLink>
       <WatchDemoButton onClick={onWatchDemo} />
-    </ActionRow>
+    </Actions>
   )
 
   const renderIntro = () => (

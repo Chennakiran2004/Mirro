@@ -5,7 +5,7 @@ import * as Y from 'yjs'
 import { connectClient, wait } from './realtimeClient'
 import type { RealtimeClient } from './realtimeClient'
 
-const boardId = process.env.BOARD_ID ?? 'demo'
+const apiUrl = process.env.API_URL ?? 'http://localhost:4000/api'
 
 const objectCount = Number(process.env.OBJECTS ?? 2000)
 
@@ -47,6 +47,36 @@ const buildSticky = (index: number) => {
   return { id: fields.id as string, entry }
 }
 
+const callApi = async (method: string, path: string, body?: unknown, token?: string) => {
+  const response = await fetch(`${apiUrl}${path}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+
+  if (!response.ok) {
+    throw new Error(`${method} ${path} failed with ${response.status}`)
+  }
+
+  return response.status === 204 ? null : ((await response.json()) as Record<string, any>)
+}
+
+const createTestBoard = async () => {
+  const email = `load-${randomUUID()}@mirro.test`
+  const account = await callApi('POST', '/auth/register', {
+    email,
+    name: 'Load test',
+    password: 'load-test-password',
+  })
+  const accessToken = account?.token as string
+  const board = await callApi('POST', '/boards', { name: 'Load test' }, accessToken)
+
+  return { accessToken, boardId: board?.board.id as string }
+}
+
 const seedBoard = async (client: RealtimeClient) => {
   const missing = Math.max(0, objectCount - client.objects.size)
   const batchSize = 250
@@ -68,9 +98,9 @@ const seedBoard = async (client: RealtimeClient) => {
   return missing
 }
 
-const measureLoad = async () => {
+const measureLoad = async (boardId: string, accessToken: string) => {
   const startedAt = performance.now()
-  const client = await connectClient(boardId)
+  const client = await connectClient(boardId, { accessToken })
   const elapsed = performance.now() - startedAt
   const loaded = client.objects.size
 
@@ -118,7 +148,8 @@ const measureLatency = async (clients: RealtimeClient[]) => {
 }
 
 const run = async () => {
-  const seeder = await connectClient(boardId)
+  const { accessToken, boardId } = await createTestBoard()
+  const seeder = await connectClient(boardId, { accessToken })
 
   if (!seeder.isAuthorized) {
     throw new Error(`No write access to board "${boardId}"`)
@@ -131,7 +162,7 @@ const run = async () => {
   const loads = []
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    loads.push(await measureLoad())
+    loads.push(await measureLoad(boardId, accessToken))
   }
 
   const loadTimes = loads.map((load) => load.elapsed)
@@ -140,7 +171,9 @@ const run = async () => {
     `Load ${loads[0]?.loaded ?? 0} objects over WebSocket: median ${percentile(loadTimes, 0.5).toFixed(0)} ms, worst ${Math.max(...loadTimes).toFixed(0)} ms`,
   )
 
-  const clients = await Promise.all(Array.from({ length: clientCount }, () => connectClient(boardId)))
+  const clients = await Promise.all(
+    Array.from({ length: clientCount }, () => connectClient(boardId, { accessToken })),
+  )
   const latencies = await measureLatency(clients)
 
   console.log(
@@ -149,6 +182,8 @@ const run = async () => {
 
   clients.forEach((client) => client.close())
   seeder.close()
+
+  await callApi('DELETE', `/boards/${boardId}`, undefined, accessToken)
 
   process.exit(0)
 }

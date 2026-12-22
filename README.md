@@ -60,7 +60,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The demo board at http://localhost:5173/board/demo needs no account.
+Open http://localhost:5173. Anyone can watch the demo board at http://localhost:5173/board/demo live without an account; editing it needs a sign-in.
 
 ## Checks
 
@@ -78,7 +78,7 @@ npm run test:smoke
 npm run test:load
 ```
 
-`test:smoke` checks roles, REST-to-live sync, restore and mentions end to end. `test:load` fills the demo board to 2,000 objects, then measures load time and sync delay between 10 editors.
+`test:smoke` checks roles, REST-to-live sync, restore and mentions end to end. `test:load` fills a temporary board to 2,000 objects, then measures load time and sync delay between 10 editors.
 
 ## Deployment
 

@@ -39,6 +39,14 @@ const resolveLinkRole = async (boardId: string, shareToken?: string) => {
   return isExpired ? null : link.role
 }
 
+const resolveDemoRole = (boardId: string, userId?: string) => {
+  if (boardId !== env.DEMO_BOARD_ID) {
+    return null
+  }
+
+  return userId ? BoardRole.EDITOR : BoardRole.VIEWER
+}
+
 export const accessService = {
   async resolveBoardRole(request: AccessRequest): Promise<BoardRole | null> {
     const board = await accessRepository.findBoardOwner(request.boardId)
@@ -52,7 +60,7 @@ export const accessService = {
       resolveLinkRole(board.id, request.shareToken),
     ])
 
-    const demoRole = board.id === env.DEMO_BOARD_ID ? BoardRole.EDITOR : null
+    const demoRole = resolveDemoRole(board.id, request.userId)
 
     const roles = [memberRole, linkRole, demoRole].filter((role): role is BoardRole => role !== null)
 
