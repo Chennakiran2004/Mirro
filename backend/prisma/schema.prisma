@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BoardRole {
+  OWNER
+  EDITOR
+  COMMENTER
+  VIEWER
+}
+
+enum AIJobType {
+  CLUSTER
+  DIAGRAM
+  SUMMARIZE
+}
+
+enum AIJobStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  cursorColor  String   @default("#4F46E5")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownedBoards   Board[]
+  memberships   BoardMember[]
+  comments      Comment[]
+  notifications Notification[]
+  versions      BoardVersion[]
+  aiJobs        AIJob[]
+}
+
+model Board {
+  id        String   @id @default(cuid())
+  name      String
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner      User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members    BoardMember[]
+  shareLinks ShareLink[]
+  updates    BoardUpdate[]
+  snapshots  BoardSnapshot[]
+  versions   BoardVersion[]
+  threads    CommentThread[]
+  aiJobs     AIJob[]
+
+  @@index([ownerId])
+}
+
+model BoardMember {
+  id        String    @id @default(cuid())
+  boardId   String
+  userId    String
+  role      BoardRole
+  createdAt DateTime  @default(now())
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, userId])
+  @@index([userId])
+}
+
+model ShareLink {
+  id        String    @id @default(cuid())
+  boardId   String
+  token     String    @unique
+  role      BoardRole @default(VIEWER)
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@index([boardId])
+}
+
+model BoardUpdate {
+  id        BigInt   @id @default(autoincrement())
+  boardId   String
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@index([boardId, id])
+}
+
+model BoardSnapshot {
+  id           String   @id @default(cuid())
+  boardId      String
+  data         Bytes
+  lastUpdateId BigInt
+  createdAt    DateTime @default(now())
+
+  board    Board          @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  versions BoardVersion[]
+
+  @@index([boardId, createdAt])
+}
+
+model BoardVersion {
+  id         String   @id @default(cuid())
+  boardId    String
+  snapshotId String
+  name       String?
+  authorId   String?
+  createdAt  DateTime @default(now())
+
+  board    Board         @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  snapshot BoardSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  author   User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([boardId, createdAt])
+}
+
+model CommentThread {
+  id        String   @id @default(cuid())
+  boardId   String
+  objectId  String?
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  board    Board     @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  comments Comment[]
+
+  @@index([boardId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  threadId  String
+  authorId  String
+  text      String
+  mentions  String[]
+  createdAt DateTime @default(now())
+
+  thread        CommentThread  @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@index([threadId, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  commentId String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model AIJob {
+  id          String      @id @default(cuid())
+  boardId     String
+  requestedBy String
+  type        AIJobType
+  status      AIJobStatus @default(QUEUED)
+  attempts    Int         @default(0)
+  input       Json
+  result      Json?
+  undoData    Json?
+  error       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  board     Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  requester User  @relation(fields: [requestedBy], references: [id], onDelete: Cascade)
+
+  @@index([boardId, createdAt])
+}

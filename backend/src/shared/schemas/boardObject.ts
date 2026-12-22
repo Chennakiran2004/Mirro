@@ -1,0 +1,67 @@
+import { z } from 'zod'
+
+export const objectTypes = ['sticky', 'rect', 'ellipse', 'text', 'connector', 'frame'] as const
+
+export const objectTypeSchema = z.enum(objectTypes)
+
+export const anchorSchema = z.enum(['top', 'right', 'bottom', 'left', 'center'])
+
+export const objectStyleSchema = z.object({
+  fill: z.string().optional(),
+  stroke: z.string().optional(),
+  fontSize: z.number().positive().optional(),
+})
+
+export const connectorEndSchema = z.object({
+  objectId: z.string().min(1),
+  anchor: anchorSchema,
+})
+
+export const boardObjectSchema = z.object({
+  id: z.string().min(1),
+  type: objectTypeSchema,
+  x: z.number(),
+  y: z.number(),
+  w: z.number().nonnegative(),
+  h: z.number().nonnegative(),
+  text: z.string().default(''),
+  style: objectStyleSchema.default({}),
+  z: z.string().min(1),
+  from: connectorEndSchema.optional(),
+  to: connectorEndSchema.optional(),
+  aiOpId: z.string().optional(),
+  createdBy: z.string().min(1),
+  createdAt: z.number().int(),
+  updatedBy: z.string().min(1),
+  updatedAt: z.number().int(),
+})
+
+export const createBoardObjectSchema = boardObjectSchema
+  .omit({
+    id: true,
+    z: true,
+    createdBy: true,
+    createdAt: true,
+    updatedBy: true,
+    updatedAt: true,
+  })
+  .extend({
+    w: z.number().nonnegative().default(200),
+    h: z.number().nonnegative().default(120),
+  })
+
+export const updateBoardObjectSchema = createBoardObjectSchema.partial().omit({ type: true })
+
+export type ObjectType = z.infer<typeof objectTypeSchema>
+
+export type Anchor = z.infer<typeof anchorSchema>
+
+export type ObjectStyle = z.infer<typeof objectStyleSchema>
+
+export type ConnectorEnd = z.infer<typeof connectorEndSchema>
+
+export type BoardObject = z.infer<typeof boardObjectSchema>
+
+export type CreateBoardObjectInput = z.infer<typeof createBoardObjectSchema>
+
+export type UpdateBoardObjectInput = z.infer<typeof updateBoardObjectSchema>
