@@ -18,6 +18,7 @@ type Point = {
 type AiPanelProps = {
   boardId: string
   canUse: boolean
+  isGuest: boolean
   selectedNoteIds: string[]
   getDiagramOrigin: () => Point
   subscribeToChanges: (onChange: () => void) => () => void
@@ -27,8 +28,19 @@ type AiPanelProps = {
 
 const minimumNotes = 2
 
+const guestAiRuns = 3
+
 export const AiPanel = observer((props: AiPanelProps) => {
-  const { boardId, canUse, selectedNoteIds, getDiagramOrigin, subscribeToChanges, onInsertText, onClose } = props
+  const {
+    boardId,
+    canUse,
+    isGuest,
+    selectedNoteIds,
+    getDiagramOrigin,
+    subscribeToChanges,
+    onInsertText,
+    onClose,
+  } = props
 
   const [store] = useState(() => new AiStore(boardId))
   const [prompt, setPrompt] = useState('')
@@ -68,6 +80,10 @@ export const AiPanel = observer((props: AiPanelProps) => {
   }
 
   const renderAccessHint = () => {
+    if (canUse && isGuest) {
+      return <Hint>Guests get {guestAiRuns} free AI runs. Sign in for more.</Hint>
+    }
+
     if (canUse) {
       return null
     }
@@ -79,8 +95,8 @@ export const AiPanel = observer((props: AiPanelProps) => {
     <Section>
       <SectionTitle>Cluster sticky notes</SectionTitle>
       <Hint>
-        {selectedNoteIds.length} sticky {selectedNoteIds.length === 1 ? 'note' : 'notes'} selected. Select two or
-        more, and they are grouped into labelled frames.
+        {selectedNoteIds.length} sticky {selectedNoteIds.length === 1 ? 'note' : 'notes'} selected.
+        Select two or more, and they are grouped into labelled frames.
       </Hint>
       <Button disabled={!canCluster} onClick={() => void store.cluster(selectedNoteIds)}>
         Cluster selected notes
@@ -142,7 +158,12 @@ export const AiPanel = observer((props: AiPanelProps) => {
         <SectionTitle>Recent AI operations</SectionTitle>
         <JobList>
           {jobs.map((job) => (
-            <JobCard key={job.id} job={job} canUndo={canUse} onUndo={(jobId) => void store.undo(jobId)} />
+            <JobCard
+              key={job.id}
+              job={job}
+              canUndo={canUse}
+              onUndo={(jobId) => void store.undo(jobId)}
+            />
           ))}
         </JobList>
       </Section>

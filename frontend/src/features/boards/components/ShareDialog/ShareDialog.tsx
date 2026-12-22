@@ -167,7 +167,7 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
           Create link
         </Button>
       </InviteForm>
-      <Hint>Anyone with a link gets its role without signing in.</Hint>
+      <Hint>Anyone with a link can view. Editing or commenting through a link needs a signed-in account.</Hint>
       <List>{store.links.map(renderLink)}</List>
     </Section>
   )

@@ -4,7 +4,7 @@ import { accessService } from '../../modules/access/access.service'
 import type { BoardRole } from '../auth/roles'
 import { hasRole } from '../auth/roles'
 import { AppError } from '../errors/AppError'
-import { getOptionalUserId } from '../http/requestContext'
+import { getIsGuest, getOptionalUserId } from '../http/requestContext'
 
 export const shareTokenHeader = 'x-share-token'
 
@@ -20,7 +20,12 @@ export const requireBoardRole = (minimum: BoardRole): RequestHandler => {
 
     const userId = getOptionalUserId(res)
     const shareToken = req.header(shareTokenHeader)
-    const role = await accessService.resolveBoardRole({ boardId, userId, shareToken })
+    const role = await accessService.resolveBoardRole({
+      boardId,
+      userId,
+      isGuest: getIsGuest(res),
+      shareToken,
+    })
 
     if (!role) {
       next(userId ? AppError.forbidden() : AppError.unauthorized())

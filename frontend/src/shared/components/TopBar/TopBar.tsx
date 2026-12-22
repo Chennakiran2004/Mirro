@@ -2,16 +2,17 @@ import type { ReactNode } from 'react'
 
 import { Logo } from '../Logo'
 
-import { Actions, Bar, Brand, Subtitle, Title } from './TopBar.styles'
+import { Actions, Bar, Brand, Lead, Subtitle, Title } from './TopBar.styles'
 
 type TopBarProps = {
   title: string
   subtitle?: string
+  titleContent?: ReactNode
   actions?: ReactNode
 }
 
 export const TopBar = (props: TopBarProps) => {
-  const { title, subtitle, actions } = props
+  const { title, subtitle, titleContent, actions } = props
 
   const renderSubtitle = () => {
     if (!subtitle) {
@@ -21,12 +22,23 @@ export const TopBar = (props: TopBarProps) => {
     return <Subtitle>{subtitle}</Subtitle>
   }
 
+  const renderTitle = () => {
+    if (titleContent) {
+      return null
+    }
+
+    return <Title>{title}</Title>
+  }
+
   const renderBrand = () => (
-    <Brand to="/">
-      <Logo />
-      <Title>{title}</Title>
-      {renderSubtitle()}
-    </Brand>
+    <Lead>
+      <Brand to="/" aria-label={titleContent ? 'Mirro home' : undefined}>
+        <Logo />
+        {renderTitle()}
+        {renderSubtitle()}
+      </Brand>
+      {titleContent}
+    </Lead>
   )
 
   const renderActions = () => {

@@ -1,10 +1,16 @@
 import { randomBytes } from 'node:crypto'
 
+import { guestBoardLimit } from '../../shared/auth/guests'
 import { BoardRole } from '../../shared/auth/roles'
+import { boardWriter } from '../../realtime/boardWriter'
 import { AppError } from '../../shared/errors/AppError'
 
 import { boardsRepository } from './boards.repository'
 import type { AddMemberInput, CreateShareLinkInput } from './boards.schema'
+
+const defaultBoardName = 'Untitled board'
+
+const boardRenamedEvent = 'board:renamed'
 
 const millisecondsPerDay = 24 * 60 * 60 * 1000
 
@@ -27,16 +33,27 @@ export const boardsService = {
     return boards.map((board) => ({
       id: board.id,
       name: board.name,
-      role: board.ownerId === userId ? BoardRole.OWNER : (board.members[0]?.role ?? BoardRole.VIEWER),
+      role:
+        board.ownerId === userId ? BoardRole.OWNER : (board.members[0]?.role ?? BoardRole.VIEWER),
       memberCount: board._count.members + 1,
       updatedAt: board.updatedAt,
     }))
   },
 
-  async create(userId: string, name: string) {
-    const board = await boardsRepository.create(userId, name)
+  async create(userId: string, name: string | undefined, isGuest: boolean) {
+    if (isGuest && (await boardsRepository.countOwned(userId)) >= guestBoardLimit) {
+      throw AppError.forbidden(`Sign in to create more than ${guestBoardLimit} boards`)
+    }
 
-    return { id: board.id, name: board.name, role: BoardRole.OWNER, memberCount: 1, updatedAt: board.updatedAt }
+    const board = await boardsRepository.create(userId, name || defaultBoardName)
+
+    return {
+      id: board.id,
+      name: board.name,
+      role: BoardRole.OWNER,
+      memberCount: 1,
+      updatedAt: board.updatedAt,
+    }
   },
 
   async getAccess(boardId: string, role: BoardRole) {
@@ -49,6 +66,8 @@ export const boardsService = {
     await requireBoard(boardId)
 
     const board = await boardsRepository.rename(boardId, name)
+
+    boardWriter.notify(boardId, boardRenamedEvent)
 
     return { id: board.id, name: board.name }
   },
@@ -123,7 +142,12 @@ export const boardsService = {
       ? new Date(Date.now() + input.expiresInDays * millisecondsPerDay)
       : null
 
-    const link = await boardsRepository.createShareLink(boardId, createShareToken(), input.role, expiresAt)
+    const link = await boardsRepository.createShareLink(
+      boardId,
+      createShareToken(),
+      input.role,
+      expiresAt,
+    )
 
     return { id: link.id, token: link.token, role: link.role, expiresAt: link.expiresAt }
   },

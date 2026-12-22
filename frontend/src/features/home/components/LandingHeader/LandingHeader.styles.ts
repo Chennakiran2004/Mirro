@@ -88,3 +88,22 @@ export const StartLink = styled(Link)`
     background: ${({ theme }) => theme.colors.inkHover};
   }
 `
+
+export const StartButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  min-height: ${({ theme }) => theme.sizes.control};
+  padding: 0 18px;
+  background: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.onInk};
+  border-radius: ${({ theme }) => theme.radii.md};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  border: none;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.inkHover};
+  }
+`

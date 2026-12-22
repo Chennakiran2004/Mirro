@@ -1,9 +1,15 @@
 import { z } from 'zod'
 
+import { isGuestEmail } from '../../shared/auth/guests'
+
 const cursorColorPattern = /^#[0-9a-fA-F]{6}$/
 
 export const registerSchema = z.object({
-  email: z.email().trim().toLowerCase(),
+  email: z
+    .email()
+    .trim()
+    .toLowerCase()
+    .refine((email) => !isGuestEmail(email), { message: 'This email cannot be used' }),
   name: z.string().trim().min(1).max(40),
   password: z.string().min(8).max(100),
 })

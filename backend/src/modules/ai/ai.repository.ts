@@ -4,6 +4,10 @@ import { prisma } from '../../shared/db/prisma'
 type JsonInput = Parameters<typeof prisma.aIJob.create>[0]['data']['input']
 
 export const aiRepository = {
+  countRequestedBy(userId: string) {
+    return prisma.aIJob.count({ where: { requestedBy: userId } })
+  },
+
   create(boardId: string, requestedBy: string, type: AIJobType, input: JsonInput) {
     return prisma.aIJob.create({ data: { boardId, requestedBy, type, input } })
   },

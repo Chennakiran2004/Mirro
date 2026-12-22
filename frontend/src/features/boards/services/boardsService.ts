@@ -40,7 +40,9 @@ export const boardsService = {
   },
 
   async create(name: string) {
-    const response = await apiClient.post<{ board: BoardSummary }>('/boards', { name })
+    const response = await apiClient.post<{ board: BoardSummary }>('/boards', {
+      name: name || undefined,
+    })
 
     return response.data.board
   },
@@ -50,7 +52,12 @@ export const boardsService = {
   },
 
   async rename(boardId: string, name: string) {
-    await apiClient.patch(`/boards/${boardId}`, { name })
+    const response = await apiClient.patch<{ board: { id: string; name: string } }>(
+      `/boards/${boardId}`,
+      { name },
+    )
+
+    return response.data.board
   },
 
   async fetchAccess(boardId: string) {
@@ -89,7 +96,9 @@ export const boardsService = {
   },
 
   async createShareLink(boardId: string, role: BoardRole) {
-    const response = await apiClient.post<{ link: ShareLink }>(`/boards/${boardId}/share-links`, { role })
+    const response = await apiClient.post<{ link: ShareLink }>(`/boards/${boardId}/share-links`, {
+      role,
+    })
 
     return response.data.link
   },

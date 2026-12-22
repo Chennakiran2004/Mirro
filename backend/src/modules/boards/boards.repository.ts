@@ -19,6 +19,10 @@ export const boardsRepository = {
     return prisma.board.create({ data: { ownerId, name } })
   },
 
+  countOwned(ownerId: string) {
+    return prisma.board.count({ where: { ownerId } })
+  },
+
   findById(boardId: string) {
     return prisma.board.findUnique({ where: { id: boardId } })
   },

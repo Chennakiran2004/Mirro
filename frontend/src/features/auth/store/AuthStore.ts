@@ -23,8 +23,16 @@ export class AuthStore {
     makeAutoObservable(this, {}, { autoBind: true })
   }
 
-  get isSignedIn() {
+  get hasIdentity() {
     return this.status === 'signedIn'
+  }
+
+  get isGuest() {
+    return this.hasIdentity && this.user?.isGuest === true
+  }
+
+  get isSignedIn() {
+    return this.hasIdentity && !this.isGuest
   }
 
   async restore() {
@@ -61,6 +69,14 @@ export class AuthStore {
 
   register(input: RegisterInput) {
     return this.submit(() => authService.register(input))
+  }
+
+  async startGuest() {
+    if (this.hasIdentity) {
+      return true
+    }
+
+    return this.submit(() => authService.startGuest())
   }
 
   logout() {

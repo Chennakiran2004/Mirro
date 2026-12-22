@@ -60,7 +60,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Anyone can watch the demo board at http://localhost:5173/board/demo live without an account; editing it needs a sign-in.
+Open http://localhost:5173. Anyone can start a board without an account; sharing it needs a sign-in. The demo board at http://localhost:5173/board/demo can be watched live by anyone and edited after signing in.
 
 ## Checks
 

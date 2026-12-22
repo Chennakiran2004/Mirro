@@ -6,6 +6,10 @@ export const boardNameSchema = z.object({
   name: z.string().trim().min(1).max(80),
 })
 
+export const createBoardSchema = z.object({
+  name: z.string().trim().max(80).optional(),
+})
+
 export const addMemberSchema = z.object({
   email: z.email().trim().toLowerCase(),
   role: z.enum(assignableRoles),
@@ -21,6 +25,8 @@ export const createShareLinkSchema = z.object({
 })
 
 export type BoardNameInput = z.infer<typeof boardNameSchema>
+
+export type CreateBoardInput = z.infer<typeof createBoardSchema>
 
 export type AddMemberInput = z.infer<typeof addMemberSchema>
 

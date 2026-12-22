@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 
 export const Container = styled.div`
@@ -37,11 +36,18 @@ export const actionLink = css`
   }
 `
 
-export const PrimaryLink = styled(Link)`
+export const PrimaryButton = styled.button`
   ${actionLink}
   background: ${({ theme }) => theme.colors.accent};
   box-shadow: 4px 4px 0 ${({ theme }) => theme.colors.ink};
+  font-family: inherit;
   font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
 
   &:hover {
     transform: translate(2px, 2px);

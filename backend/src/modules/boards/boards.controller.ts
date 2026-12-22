@@ -1,10 +1,11 @@
 import type { RequestHandler } from 'express'
 
-import { getBoardRole, getBody, getUserId } from '../../shared/http/requestContext'
+import { getBoardRole, getBody, getIsGuest, getUserId } from '../../shared/http/requestContext'
 
 import type {
   AddMemberInput,
   BoardNameInput,
+  CreateBoardInput,
   CreateShareLinkInput,
   UpdateMemberInput,
 } from './boards.schema'
@@ -24,7 +25,11 @@ export const boardsController = {
   }) satisfies RequestHandler,
 
   create: (async (_req, res) => {
-    const board = await boardsService.create(getUserId(res), getBody<BoardNameInput>(res).name)
+    const board = await boardsService.create(
+      getUserId(res),
+      getBody<BoardNameInput>(res).name,
+      getIsGuest(res),
+    )
 
     res.status(201).json({ board })
   }) satisfies RequestHandler,
@@ -61,7 +66,11 @@ export const boardsController = {
 
   updateMember: (async (req, res) => {
     const { boardId, userId } = req.params
-    const member = await boardsService.updateMember(boardId, userId, getBody<UpdateMemberInput>(res).role)
+    const member = await boardsService.updateMember(
+      boardId,
+      userId,
+      getBody<UpdateMemberInput>(res).role,
+    )
 
     res.json({ member })
   }) satisfies RequestHandler<BoardParams>,
@@ -79,7 +88,10 @@ export const boardsController = {
   }) satisfies RequestHandler<BoardParams>,
 
   createShareLink: (async (req, res) => {
-    const link = await boardsService.createShareLink(req.params.boardId, getBody<CreateShareLinkInput>(res))
+    const link = await boardsService.createShareLink(
+      req.params.boardId,
+      getBody<CreateShareLinkInput>(res),
+    )
 
     res.status(201).json({ link })
   }) satisfies RequestHandler<BoardParams>,

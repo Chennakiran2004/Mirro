@@ -10,15 +10,18 @@ import {
   Nav,
   NavLink,
   SignInLink,
+  StartButton,
   StartLink,
 } from './LandingHeader.styles'
 
 type LandingHeaderProps = {
   isSignedIn: boolean
+  isStarting: boolean
+  onStart: () => void
 }
 
 export const LandingHeader = (props: LandingHeaderProps) => {
-  const { isSignedIn } = props
+  const { isSignedIn, isStarting, onStart } = props
 
   const renderBrand = () => (
     <Brand to="/">
@@ -49,7 +52,9 @@ export const LandingHeader = (props: LandingHeaderProps) => {
     return (
       <Actions>
         <SignInLink to={landingPaths.login}>Sign in</SignInLink>
-        <StartLink to={landingPaths.register}>Start a board</StartLink>
+        <StartButton type="button" disabled={isStarting} onClick={onStart}>
+          Start a board
+        </StartButton>
       </Actions>
     )
   }

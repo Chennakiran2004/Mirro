@@ -1,19 +1,22 @@
-import { PrimaryLink } from '../landing.styles'
+import { PrimaryButton } from '../landing.styles'
 import { WatchDemoButton } from '../WatchDemoButton'
 
 import { Actions, Heading, Section } from './ClosingCall.styles'
 
 type ClosingCallProps = {
-  startPath: string
+  isStarting: boolean
+  onStart: () => void
   onWatchDemo: () => void
 }
 
 export const ClosingCall = (props: ClosingCallProps) => {
-  const { startPath, onWatchDemo } = props
+  const { isStarting, onStart, onWatchDemo } = props
 
   const renderActions = () => (
     <Actions>
-      <PrimaryLink to={startPath}>Start a board, free</PrimaryLink>
+      <PrimaryButton type="button" disabled={isStarting} onClick={onStart}>
+        Start a board, free
+      </PrimaryButton>
       <WatchDemoButton onClick={onWatchDemo} />
     </Actions>
   )

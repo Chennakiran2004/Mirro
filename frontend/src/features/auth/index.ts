@@ -1,4 +1,5 @@
 export { RequireAuth } from './components/RequireAuth'
+export { SignInPrompt } from './components/SignInPrompt'
 export { UserMenu } from './components/UserMenu'
 export { AuthProvider, useAuthStore } from './providers/AuthProvider'
 export { authRoutes } from './routes'

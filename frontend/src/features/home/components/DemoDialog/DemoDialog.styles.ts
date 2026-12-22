@@ -107,8 +107,11 @@ export const BoardLink = styled(Link)`
   }
 `
 
-export const StartLink = styled(Link)`
+export const StartButton = styled.button`
   ${footerLink}
   background: ${({ theme }) => theme.colors.accent};
+  color: ${({ theme }) => theme.colors.ink};
+  font-family: inherit;
   font-weight: 700;
+  cursor: pointer;
 `

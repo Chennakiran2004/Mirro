@@ -12,20 +12,20 @@ import {
   Header,
   Hint,
   Panel,
-  StartLink,
+  StartButton,
   Title,
   Video,
 } from './DemoDialog.styles'
 
 type DemoDialogProps = {
-  startPath: string
+  onStart: () => void
   onClose: () => void
 }
 
 const dialogTitle = 'Mirro in 50 seconds'
 
 export const DemoDialog = (props: DemoDialogProps) => {
-  const { startPath, onClose } = props
+  const { onStart, onClose } = props
 
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -87,7 +87,9 @@ export const DemoDialog = (props: DemoDialogProps) => {
       <Hint>Prefer to try it? The demo board is live and needs no account to watch.</Hint>
       <Actions>
         <BoardLink to={landingPaths.demoBoard}>Open the live board</BoardLink>
-        <StartLink to={startPath}>Start a board, free</StartLink>
+        <StartButton type="button" onClick={onStart}>
+          Start a board, free
+        </StartButton>
       </Actions>
     </Footer>
   )

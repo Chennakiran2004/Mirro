@@ -5,6 +5,7 @@ export type AuthUser = {
   email: string
   name: string
   cursorColor: string
+  isGuest: boolean
 }
 
 export type AuthSession = {
@@ -26,6 +27,12 @@ export type LoginInput = {
 export const authService = {
   async register(input: RegisterInput) {
     const response = await apiClient.post<AuthSession>('/auth/register', input)
+
+    return response.data
+  },
+
+  async startGuest() {
+    const response = await apiClient.post<AuthSession>('/auth/guest')
 
     return response.data
   },

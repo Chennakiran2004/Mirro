@@ -14,11 +14,19 @@ export const Bar = styled.header`
   color: ${({ theme }) => theme.colors.onInk};
 `
 
-export const Brand = styled(Link)`
+export const Lead = styled.div`
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.space.md};
   flex: 1 1 160px;
+  min-width: 0;
+`
+
+export const Brand = styled(Link)`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.md};
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-decoration: none;

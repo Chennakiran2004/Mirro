@@ -1,4 +1,5 @@
 import { observer } from 'mobx-react-lite'
+import { useLocation } from 'react-router-dom'
 
 import { Avatar, Button } from '@/shared/components'
 
@@ -15,7 +16,9 @@ export const UserMenu = observer((props: UserMenuProps) => {
 
   const authStore = useAuthStore()
 
-  const { status, user, logout } = authStore
+  const location = useLocation()
+
+  const { status, user, isSignedIn, logout } = authStore
 
   const renderBoardsLink = () => {
     if (!showBoardsLink) {
@@ -43,7 +46,9 @@ export const UserMenu = observer((props: UserMenuProps) => {
 
   const renderSignedOut = () => (
     <Menu>
-      <NavLink to="/login">Sign in</NavLink>
+      <NavLink to="/login" state={{ from: `${location.pathname}${location.search}` }}>
+        Sign in
+      </NavLink>
     </Menu>
   )
 
@@ -51,5 +56,5 @@ export const UserMenu = observer((props: UserMenuProps) => {
     return null
   }
 
-  return status === 'signedIn' ? renderSignedIn() : renderSignedOut()
+  return isSignedIn ? renderSignedIn() : renderSignedOut()
 })

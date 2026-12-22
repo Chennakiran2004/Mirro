@@ -19,6 +19,8 @@ export const getOptionalUserId = (res: Response): string | undefined => {
   return typeof userId === 'string' ? userId : undefined
 }
 
+export const getIsGuest = (res: Response): boolean => res.locals.isGuest === true
+
 export const getBoardRole = (res: Response): BoardRole => {
   const role: unknown = res.locals.boardRole
 

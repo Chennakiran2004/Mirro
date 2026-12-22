@@ -66,7 +66,7 @@ const insertedCharsPerLine = 50
 export class BoardSession {
   readonly boardId: string
 
-  readonly boardName: string
+  boardName: string
 
   readonly role: BoardRole
 
@@ -297,6 +297,10 @@ export class BoardSession {
 
     this.ui.select([objectId])
     this.ui.centerOn({ x: object.x + object.w / 2, y: object.y + object.h / 2 })
+  }
+
+  setBoardName(name: string) {
+    this.boardName = name
   }
 
   onServerEvent(listener: ServerEventListener) {

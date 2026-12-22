@@ -32,19 +32,18 @@ export const CreateBoardForm = (props: CreateBoardFormProps) => {
   const renderField = () => (
     <FieldSlot>
       <TextField
-        label="New board name"
+        label="New board name (optional)"
         value={name}
         onChange={handleChange}
-        placeholder="Q1 planning"
+        placeholder="Untitled board"
         maxLength={80}
-        required
       />
     </FieldSlot>
   )
 
   const renderSubmit = () => (
     <SubmitSlot>
-      <Button type="submit" disabled={isCreating || name.trim().length === 0}>
+      <Button type="submit" disabled={isCreating}>
         Create board
       </Button>
     </SubmitSlot>

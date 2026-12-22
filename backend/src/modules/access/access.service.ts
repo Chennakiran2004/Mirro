@@ -6,6 +6,7 @@ import { accessRepository } from './access.repository'
 type AccessRequest = {
   boardId: string
   userId?: string
+  isGuest?: boolean
   shareToken?: string
 }
 
@@ -23,7 +24,7 @@ const resolveMemberRole = async (boardId: string, ownerId: string, userId?: stri
   return membership?.role ?? null
 }
 
-const resolveLinkRole = async (boardId: string, shareToken?: string) => {
+const resolveLinkRole = async (boardId: string, hasAccount: boolean, shareToken?: string) => {
   if (!shareToken) {
     return null
   }
@@ -36,15 +37,19 @@ const resolveLinkRole = async (boardId: string, shareToken?: string) => {
 
   const isExpired = link.expiresAt !== null && link.expiresAt.getTime() < Date.now()
 
-  return isExpired ? null : link.role
+  if (isExpired) {
+    return null
+  }
+
+  return hasAccount ? link.role : BoardRole.VIEWER
 }
 
-const resolveDemoRole = (boardId: string, userId?: string) => {
+const resolveDemoRole = (boardId: string, hasAccount: boolean) => {
   if (boardId !== env.DEMO_BOARD_ID) {
     return null
   }
 
-  return userId ? BoardRole.EDITOR : BoardRole.VIEWER
+  return hasAccount ? BoardRole.EDITOR : BoardRole.VIEWER
 }
 
 export const accessService = {
@@ -55,14 +60,18 @@ export const accessService = {
       return null
     }
 
+    const hasAccount = Boolean(request.userId) && !request.isGuest
+
     const [memberRole, linkRole] = await Promise.all([
       resolveMemberRole(board.id, board.ownerId, request.userId),
-      resolveLinkRole(board.id, request.shareToken),
+      resolveLinkRole(board.id, hasAccount, request.shareToken),
     ])
 
-    const demoRole = resolveDemoRole(board.id, request.userId)
+    const demoRole = resolveDemoRole(board.id, hasAccount)
 
-    const roles = [memberRole, linkRole, demoRole].filter((role): role is BoardRole => role !== null)
+    const roles = [memberRole, linkRole, demoRole].filter(
+      (role): role is BoardRole => role !== null,
+    )
 
     return highestRole(roles)
   },

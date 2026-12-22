@@ -102,9 +102,14 @@ export const BoardRoute = observer(() => {
     const guestId = getGuestId()
     const { user, token } = authStore
 
-    const presenceUser = user
-      ? { id: user.id, name: user.name, color: user.cursorColor }
-      : { id: guestId, name: getGuestName(guestId), color: pickColor(guestId, theme.colors.cursors) }
+    const presenceUser =
+      user && !user.isGuest
+        ? { id: user.id, name: user.name, color: user.cursorColor }
+        : {
+            id: guestId,
+            name: getGuestName(guestId),
+            color: pickColor(guestId, theme.colors.cursors),
+          }
 
     return (
       <BoardSessionProvider
@@ -128,11 +133,17 @@ export const BoardRoute = observer(() => {
   }
 
   if (state.status === 'denied') {
-    return renderStatus('You do not have access to this board', 'Ask the owner to invite you or send a share link.')
+    return renderStatus(
+      'You do not have access to this board',
+      'Ask the owner to invite you or send a share link.',
+    )
   }
 
   if (state.status === 'error') {
-    return renderStatus('The board could not be loaded', 'Check that the backend is running, then reload the page.')
+    return renderStatus(
+      'The board could not be loaded',
+      'Check that the backend is running, then reload the page.',
+    )
   }
 
   if (state.status === 'loading') {

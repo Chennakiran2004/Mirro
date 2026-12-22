@@ -48,11 +48,13 @@ const createServer = () =>
 
     async onAuthenticate({ token, documentName, connectionConfig }) {
       const credentials = parseCredentials(token)
-      const userId = credentials.accessToken ? verifyAccessToken(credentials.accessToken) : null
+      const identity = credentials.accessToken ? verifyAccessToken(credentials.accessToken) : null
+      const userId = identity?.userId ?? null
 
       const role = await accessService.resolveBoardRole({
         boardId: documentName,
         userId: userId ?? undefined,
+        isGuest: identity?.isGuest ?? false,
         shareToken: credentials.shareToken,
       })
 
