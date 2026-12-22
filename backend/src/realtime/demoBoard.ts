@@ -118,7 +118,8 @@ const seedFlow = (doc: Y.Doc) => {
 
   const steps = flowSteps.map((text, index) =>
     addObject(doc, {
-      type: index === 0 ? 'ellipse' : 'rect',
+      type: 'shape',
+      shape: index === 0 ? 'ellipse' : 'rounded',
       x: index * (stepWidth + stepGap),
       y: top,
       w: stepWidth,

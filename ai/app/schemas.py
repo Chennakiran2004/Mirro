@@ -33,7 +33,7 @@ class DiagramRequest(ApiModel):
 class DiagramNode(ApiModel):
     key: str = Field(min_length=1, max_length=40)
     label: str = Field(min_length=1, max_length=60)
-    shape: Literal["rect", "ellipse"] = "rect"
+    shape: Literal["rect", "ellipse", "rounded", "diamond", "cylinder", "parallelogram", "hexagon", "document"] = "rect"
 
 
 class DiagramEdge(ApiModel):

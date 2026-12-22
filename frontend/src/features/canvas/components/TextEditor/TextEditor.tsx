@@ -14,7 +14,7 @@ const textPadding = 12
 
 const frameLabelHeight = 26
 
-const centeredTypes = ['rect', 'ellipse']
+const centeredTypes = ['rect', 'ellipse', 'shape']
 
 export const TextEditor = observer(() => {
   const theme = useTheme()
@@ -72,7 +72,8 @@ export const TextEditor = observer(() => {
       padding: isFrame ? '0 4px' : textPadding,
       fontSize,
       fontWeight: isFrame ? 600 : 400,
-      textAlign: centeredTypes.includes(current.type) ? 'center' : 'left',
+      textAlign:
+        current.style.textAlign ?? (centeredTypes.includes(current.type) ? 'center' : 'left'),
       background: isFilled ? (current.style.fill ?? theme.colors.paper) : theme.colors.paper,
       transform: `scale(${viewport.zoom})`,
     }

@@ -3,7 +3,7 @@ import { makeAutoObservable, reaction, runInAction } from 'mobx'
 import { IndexeddbPersistence } from 'y-indexeddb'
 import * as Y from 'yjs'
 
-import type { BoardObject, ObjectType } from '@/shared/types/boardObject'
+import type { BoardObject, ObjectStyle, ObjectType } from '@/shared/types/boardObject'
 import { hasRole } from '@/shared/types/boardRole'
 import type { BoardRole } from '@/shared/types/boardRole'
 
@@ -226,6 +226,25 @@ export class BoardSession {
     return this.role === 'OWNER'
   }
 
+  get selectedObjects(): BoardObject[] {
+    return this.ui.selectedIds.flatMap((id) => this.objects.get(id) ?? [])
+  }
+
+  get selectionBounds(): Rect | null {
+    const shapes = this.selectedObjects.filter((object) => object.type !== 'connector')
+
+    if (shapes.length === 0) {
+      return null
+    }
+
+    const left = Math.min(...shapes.map((shape) => shape.x))
+    const top = Math.min(...shapes.map((shape) => shape.y))
+    const right = Math.max(...shapes.map((shape) => shape.x + shape.w))
+    const bottom = Math.max(...shapes.map((shape) => shape.y + shape.h))
+
+    return { x: left, y: top, w: right - left, h: bottom - top }
+  }
+
   get contentBounds(): Rect | null {
     const shapes = this.objects.all().filter((object) => object.type !== 'connector')
 
@@ -416,10 +435,11 @@ export class BoardSession {
     }
 
     const defaults = objectDefaults[type]
+    const shape = type === 'shape' ? this.ui.activeShape : undefined
 
     const [id] = createBoardObjects(
       this.doc,
-      [{ type, x: point.x - defaults.w / 2, y: point.y - defaults.h / 2 }],
+      [{ type, shape, x: point.x - defaults.w / 2, y: point.y - defaults.h / 2 }],
       this.userId,
     )
 
@@ -609,6 +629,20 @@ export class BoardSession {
     this.undoManager.stopCapturing()
   }
 
+  applyStyle(changes: ObjectStyle) {
+    if (!this.canEdit || this.selectedObjects.length === 0) {
+      return
+    }
+
+    const patches = this.selectedObjects.map((object) => ({
+      id: object.id,
+      changes: { style: { ...object.style, ...changes } },
+    }))
+
+    patchBoardObjects(this.doc, patches, this.userId)
+    this.undoManager.stopCapturing()
+  }
+
   deleteSelected() {
     if (!this.canEdit || !this.ui.hasSelection) {
       return
@@ -730,6 +764,7 @@ export class BoardSession {
 
     const shapeInputs: NewObjectInput[] = shapes.map((object) => ({
       type: object.type,
+      shape: object.shape,
       x: object.x + pasteOffset,
       y: object.y + pasteOffset,
       w: object.w,

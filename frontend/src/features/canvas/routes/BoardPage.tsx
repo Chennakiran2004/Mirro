@@ -18,6 +18,7 @@ import { ConnectionBadge } from '../components/ConnectionBadge'
 import { HistoryControl } from '../components/HistoryControl'
 import { PanelToggle } from '../components/PanelToggle'
 import { PresenceList } from '../components/PresenceList'
+import { StyleBar } from '../components/StyleBar'
 import { ToolRail } from '../components/ToolRail'
 import { ZoomControl } from '../components/ZoomControl'
 import { useBoardSession } from '../providers/BoardSessionProvider'
@@ -224,6 +225,7 @@ export const BoardPage = observer(() => {
       <Workspace>
         <BoardStage />
         <ToolRail />
+        <StyleBar />
         <ZoomControl />
         {renderNotice()}
         {renderPanel()}

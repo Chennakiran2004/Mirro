@@ -19,9 +19,12 @@ LABEL_SYSTEM = (
 
 DIAGRAM_SYSTEM = (
     "You design simple box-and-arrow diagrams. Reply with JSON only: "
-    '{"nodes": [{"key": "<short id>", "label": "<name>", "shape": "rect" | "ellipse"}], '
+    '{"nodes": [{"key": "<short id>", "label": "<name>", "shape": "<shape>"}], '
     '"edges": [{"source": "<node key>", "target": "<node key>"}]}. '
-    "Use ellipse for users and external actors and rect for everything else. "
+    "Shape is one of rect, ellipse, rounded, diamond, cylinder, parallelogram, hexagon, document. "
+    "Use ellipse for users and external actors, diamond for decisions, cylinder for databases, caches and queues, "
+    "parallelogram for inputs and outputs, document for files and reports, rounded for start and end steps, "
+    "hexagon for preparation steps and rect for everything else. "
     "Every edge must use keys that exist in nodes. Use at most {max_nodes} nodes."
 )
 

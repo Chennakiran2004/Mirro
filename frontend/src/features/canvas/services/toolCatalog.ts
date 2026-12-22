@@ -1,4 +1,4 @@
-export const toolIds = ['select', 'sticky', 'rect', 'ellipse', 'text', 'connector', 'frame'] as const
+export const toolIds = ['select', 'sticky', 'shape', 'text', 'connector', 'frame'] as const
 
 export type ToolId = (typeof toolIds)[number]
 
@@ -11,8 +11,7 @@ export type ToolDefinition = {
 export const toolCatalog: ToolDefinition[] = [
   { id: 'select', label: 'Select', shortcut: 'V' },
   { id: 'sticky', label: 'Sticky note', shortcut: 'S' },
-  { id: 'rect', label: 'Rectangle', shortcut: 'R' },
-  { id: 'ellipse', label: 'Ellipse', shortcut: 'O' },
+  { id: 'shape', label: 'Shapes', shortcut: 'R' },
   { id: 'text', label: 'Text', shortcut: 'T' },
   { id: 'connector', label: 'Connector', shortcut: 'C' },
   { id: 'frame', label: 'Frame', shortcut: 'F' },

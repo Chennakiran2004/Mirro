@@ -13,6 +13,44 @@ export const Rail = styled.nav`
   border-radius: ${({ theme }) => theme.radii.md};
 `
 
+export const ToolSlot = styled.div<{ $showTooltip: boolean }>`
+  position: relative;
+
+  &:hover > span,
+  &:focus-within > span {
+    display: ${({ $showTooltip }) => ($showTooltip ? 'inline-flex' : 'none')};
+  }
+`
+
+export const Tooltip = styled.span`
+  position: absolute;
+  left: calc(100% + ${({ theme }) => theme.space.md});
+  top: 50%;
+  z-index: 7;
+  transform: translateY(-50%);
+  display: none;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.sm};
+  padding: 6px ${({ theme }) => theme.space.md};
+  background: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.onInk};
+  border-radius: ${({ theme }) => theme.radii.md};
+  box-shadow: ${({ theme }) => theme.shadows.hard};
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  white-space: nowrap;
+  pointer-events: none;
+`
+
+export const Shortcut = styled.kbd`
+  padding: 1px 6px;
+  border: 1px solid ${({ theme }) => theme.colors.borderOnInk};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  color: ${({ theme }) => theme.colors.mutedOnInk};
+  font-family: inherit;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+`
+
 export const ToolButton = styled.button<{ $active: boolean }>`
   display: flex;
   align-items: center;

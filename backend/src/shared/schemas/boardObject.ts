@@ -1,8 +1,33 @@
 import { z } from 'zod'
 
-export const objectTypes = ['sticky', 'rect', 'ellipse', 'text', 'connector', 'frame'] as const
+export const objectTypes = [
+  'sticky',
+  'rect',
+  'ellipse',
+  'shape',
+  'text',
+  'connector',
+  'frame',
+] as const
+
+export const shapeKinds = [
+  'rectangle',
+  'rounded',
+  'pill',
+  'ellipse',
+  'diamond',
+  'triangle',
+  'parallelogram',
+  'trapezoid',
+  'hexagon',
+  'cylinder',
+  'document',
+  'star',
+] as const
 
 export const objectTypeSchema = z.enum(objectTypes)
+
+export const shapeKindSchema = z.enum(shapeKinds)
 
 export const anchorSchema = z.enum(['top', 'right', 'bottom', 'left', 'center'])
 
@@ -10,6 +35,7 @@ export const objectStyleSchema = z.object({
   fill: z.string().optional(),
   stroke: z.string().optional(),
   fontSize: z.number().positive().optional(),
+  textAlign: z.enum(['left', 'center', 'right']).optional(),
 })
 
 export const connectorEndSchema = z.object({
@@ -20,6 +46,7 @@ export const connectorEndSchema = z.object({
 export const boardObjectSchema = z.object({
   id: z.string().min(1),
   type: objectTypeSchema,
+  shape: shapeKindSchema.optional(),
   x: z.number(),
   y: z.number(),
   w: z.number().nonnegative(),
@@ -53,6 +80,8 @@ export const createBoardObjectSchema = boardObjectSchema
 export const updateBoardObjectSchema = createBoardObjectSchema.partial().omit({ type: true })
 
 export type ObjectType = z.infer<typeof objectTypeSchema>
+
+export type ShapeKind = z.infer<typeof shapeKindSchema>
 
 export type Anchor = z.infer<typeof anchorSchema>
 

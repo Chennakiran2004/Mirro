@@ -2,10 +2,22 @@ import type * as Y from 'yjs'
 
 import { createObject, getObjectsMap, listObjects, updateObject } from '../../realtime/boardObjects'
 import { boardWriter } from '../../realtime/boardWriter'
+import type { ShapeKind } from '../../shared/schemas/boardObject'
 
 import { aiClient } from './ai.client'
 import { planClusters, planDiagram } from './ai.layout'
-import type { ClusterRequest, DiagramRequest, UndoData } from './ai.schema'
+import type { ClusterRequest, DiagramRequest, DiagramShape, UndoData } from './ai.schema'
+
+const boardShapes: Record<DiagramShape, ShapeKind> = {
+  rect: 'rectangle',
+  ellipse: 'ellipse',
+  rounded: 'rounded',
+  diamond: 'diamond',
+  cylinder: 'cylinder',
+  parallelogram: 'parallelogram',
+  hexagon: 'hexagon',
+  document: 'document',
+}
 
 export class AiInputError extends Error {}
 
@@ -104,7 +116,8 @@ const runDiagram = async (context: JobContext, input: DiagramRequest): Promise<J
       const created = createObject(
         doc,
         {
-          type: plan.shape,
+          type: 'shape',
+          shape: boardShapes[plan.shape],
           x: plan.x,
           y: plan.y,
           w: plan.w,

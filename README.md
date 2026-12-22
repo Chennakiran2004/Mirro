@@ -13,8 +13,9 @@ A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.m
 ## Features
 
 **Canvas**
-- Infinite canvas with pan and zoom, sticky notes, rectangles, ellipses, text, connectors and frames
+- Infinite canvas with pan and zoom, sticky notes, text, connectors, frames and a library of 12 diagram shapes (diamond, cylinder, hexagon, document and more)
 - Multi-select, resize, duplicate, copy and paste, undo and redo
+- A styling bar for fill colour, border colour, text size and alignment
 - Board templates for a retrospective, a brainstorm and a kanban board
 - Export the whole board as a PNG image
 
@@ -26,7 +27,7 @@ A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.m
 
 **AI facilitator**
 - Cluster sticky notes into labelled themes
-- Turn a sentence into a diagram on the board
+- Turn a sentence into a diagram on the board, using the right shape for each step (diamonds for decisions, cylinders for databases)
 - Summarise the board into decisions, open questions and action items
 - Each AI change is one shared step that any editor can undo, and results are placed in free space instead of on top of existing content
 

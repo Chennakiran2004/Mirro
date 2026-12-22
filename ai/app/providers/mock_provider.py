@@ -67,8 +67,8 @@ class MockProvider:
             DiagramNode(key="client", label="Client", shape="ellipse"),
             DiagramNode(key="gateway", label="API gateway"),
             DiagramNode(key="service", label=f"{subject} service"),
-            DiagramNode(key="cache", label="Cache"),
-            DiagramNode(key="database", label="Database"),
+            DiagramNode(key="cache", label="Cache", shape="cylinder"),
+            DiagramNode(key="database", label="Database", shape="cylinder"),
         ][:max_nodes]
 
         keys = {node.key for node in nodes}

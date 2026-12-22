@@ -1,6 +1,12 @@
 import * as Y from 'yjs'
 
-import type { BoardObject, ConnectorEnd, ObjectStyle, ObjectType } from '@/shared/types/boardObject'
+import type {
+  BoardObject,
+  ConnectorEnd,
+  ObjectStyle,
+  ObjectType,
+  ShapeKind,
+} from '@/shared/types/boardObject'
 
 import { objectDefaults } from './objectDefaults'
 import { createZKey, frameZKey } from './zOrder'
@@ -11,6 +17,7 @@ export type ObjectsMap = Y.Map<Y.Map<unknown>>
 
 export type NewObjectInput = {
   type: ObjectType
+  shape?: ShapeKind
   x: number
   y: number
   w?: number
@@ -21,7 +28,9 @@ export type NewObjectInput = {
   to?: ConnectorEnd
 }
 
-export type ObjectChanges = Partial<Pick<BoardObject, 'x' | 'y' | 'w' | 'h' | 'text' | 'style' | 'z'>>
+export type ObjectChanges = Partial<
+  Pick<BoardObject, 'x' | 'y' | 'w' | 'h' | 'text' | 'style' | 'z'>
+>
 
 export type ObjectPatch = {
   id: string
@@ -39,6 +48,7 @@ const buildObject = (input: NewObjectInput, userId: string): BoardObject => {
   return {
     id: crypto.randomUUID(),
     type: input.type,
+    shape: input.type === 'shape' ? (input.shape ?? 'rectangle') : undefined,
     x: input.x,
     y: input.y,
     w: input.w ?? defaults.w,

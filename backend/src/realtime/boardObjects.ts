@@ -17,6 +17,7 @@ const defaultStyles: Record<ObjectType, ObjectStyle> = {
   sticky: { fill: '#FFD60A', stroke: '#111111', fontSize: 16 },
   rect: { fill: '#FFFFFF', stroke: '#111111', fontSize: 16 },
   ellipse: { fill: '#FFFFFF', stroke: '#111111', fontSize: 16 },
+  shape: { fill: '#FFFFFF', stroke: '#111111', fontSize: 16 },
   text: { fill: '#111111', fontSize: 20 },
   frame: { stroke: '#111111', fontSize: 14 },
   connector: { stroke: '#111111' },
@@ -47,7 +48,11 @@ export const listObjects = (doc: Y.Doc): BoardObject[] => {
   return objects.sort((a, b) => (a.z < b.z ? -1 : 1))
 }
 
-export const createObject = (doc: Y.Doc, input: CreateBoardObjectInput, userId: string): BoardObject => {
+export const createObject = (
+  doc: Y.Doc,
+  input: CreateBoardObjectInput,
+  userId: string,
+): BoardObject => {
   const now = Date.now()
 
   const object: BoardObject = {

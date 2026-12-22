@@ -20,13 +20,26 @@ export const clusterResultSchema = z.object({
     .min(1),
 })
 
+export const diagramShapes = [
+  'rect',
+  'ellipse',
+  'rounded',
+  'diamond',
+  'cylinder',
+  'parallelogram',
+  'hexagon',
+  'document',
+] as const
+
+export type DiagramShape = (typeof diagramShapes)[number]
+
 export const diagramResultSchema = z.object({
   nodes: z
     .array(
       z.object({
         key: z.string().min(1),
         label: z.string().min(1).max(60),
-        shape: z.enum(['rect', 'ellipse']),
+        shape: z.enum(diagramShapes),
       }),
     )
     .min(1)

@@ -1,6 +1,6 @@
 import type { BoardObject } from '../../shared/schemas/boardObject'
 
-import type { ClusterResult, DiagramResult, MovedObject } from './ai.schema'
+import type { ClusterResult, DiagramResult, DiagramShape, MovedObject } from './ai.schema'
 
 type Point = {
   x: number
@@ -23,7 +23,7 @@ export type ClusterPlan = {
 export type NodePlan = {
   key: string
   label: string
-  shape: 'rect' | 'ellipse'
+  shape: DiagramShape
   x: number
   y: number
   w: number

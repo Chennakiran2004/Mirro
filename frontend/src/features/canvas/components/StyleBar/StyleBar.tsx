@@ -1,0 +1,267 @@
+import { observer } from 'mobx-react-lite'
+import { useState } from 'react'
+
+import type { TextAlign } from '@/shared/types/boardObject'
+
+import { useBoardSession } from '../../providers/BoardSessionProvider'
+import { worldToScreen } from '../../services/geometry'
+import {
+  alignableTypes,
+  defaultAlignFor,
+  defaultFontSize,
+  fillSwatches,
+  fillableTypes,
+  fontSizes,
+  stepFontSize,
+  strokableTypes,
+  strokeSwatches,
+  textAligns,
+  textTypes,
+} from '../../services/stylePalette'
+import type { Swatch } from '../../services/stylePalette'
+
+import {
+  Bar,
+  BarButton,
+  Chip,
+  Divider,
+  Group,
+  Palette,
+  SizeValue,
+  SwatchButton,
+} from './StyleBar.styles'
+
+type ColorMenu = 'fill' | 'stroke'
+
+const barHeight = 44
+
+const gapAboveSelection = 14
+
+const edgeMargin = 8
+
+const halfBarWidth = 190
+
+const fallbackTop = 64
+
+const alignPaths: Record<TextAlign, string> = {
+  left: 'M3 5h14M3 10h9M3 15h12',
+  center: 'M3 5h14M5.5 10h9M4 15h12',
+  right: 'M3 5h14M8 10h9M5 15h12',
+}
+
+const smallestFontSize = fontSizes[0] ?? defaultFontSize
+
+const largestFontSize = fontSizes[fontSizes.length - 1] ?? defaultFontSize
+
+export const StyleBar = observer(() => {
+  const session = useBoardSession()
+
+  const [openMenu, setOpenMenu] = useState<ColorMenu | null>(null)
+
+  const { ui } = session
+
+  const selected = session.selectedObjects
+  const first = selected[0]
+
+  if (
+    !session.canEdit ||
+    !first ||
+    ui.editingId !== null ||
+    session.isExporting ||
+    ui.activeTool !== 'select'
+  ) {
+    return null
+  }
+
+  const hasFill = selected.some((object) => fillableTypes.includes(object.type))
+  const hasStroke = selected.some((object) => strokableTypes.includes(object.type))
+  const hasText = selected.some((object) => textTypes.includes(object.type))
+  const hasAlign = selected.some((object) => alignableTypes.includes(object.type))
+
+  const currentFill =
+    selected.find((object) => fillableTypes.includes(object.type))?.style.fill ?? '#FFFFFF'
+  const currentStroke =
+    selected.find((object) => strokableTypes.includes(object.type))?.style.stroke ?? '#111111'
+  const currentSize =
+    selected.find((object) => textTypes.includes(object.type))?.style.fontSize ?? defaultFontSize
+  const alignSource = selected.find((object) => alignableTypes.includes(object.type))
+  const currentAlign = alignSource
+    ? (alignSource.style.textAlign ?? defaultAlignFor(alignSource.type))
+    : 'left'
+
+  const resolvePosition = () => {
+    const bounds = session.selectionBounds
+
+    if (!bounds) {
+      return { left: ui.viewportWidth / 2, top: fallbackTop }
+    }
+
+    const topLeft = worldToScreen({ x: bounds.x, y: bounds.y }, ui.viewport)
+    const bottomRight = worldToScreen(
+      { x: bounds.x + bounds.w, y: bounds.y + bounds.h },
+      ui.viewport,
+    )
+    const centerX = (topLeft.x + bottomRight.x) / 2
+    const above = topLeft.y - barHeight - gapAboveSelection
+    const below = bottomRight.y + gapAboveSelection
+    const top = above >= edgeMargin ? above : below
+    const maxLeft = Math.max(halfBarWidth, ui.viewportWidth - halfBarWidth)
+
+    return {
+      left: Math.min(Math.max(centerX, halfBarWidth), maxLeft),
+      top: Math.min(
+        Math.max(top, edgeMargin),
+        Math.max(edgeMargin, ui.viewportHeight - barHeight - edgeMargin),
+      ),
+    }
+  }
+
+  const toggleMenu = (menu: ColorMenu) => {
+    setOpenMenu((current) => (current === menu ? null : menu))
+  }
+
+  const pickColor = (menu: ColorMenu, value: string) => {
+    session.applyStyle(menu === 'fill' ? { fill: value } : { stroke: value })
+    setOpenMenu(null)
+  }
+
+  const renderPalette = (menu: ColorMenu, swatches: Swatch[], current: string) => {
+    if (openMenu !== menu) {
+      return null
+    }
+
+    return (
+      <Palette role="group" aria-label={menu === 'fill' ? 'Fill colours' : 'Border colours'}>
+        {swatches.map((swatch) => (
+          <SwatchButton
+            key={swatch.value}
+            type="button"
+            $color={swatch.value}
+            $active={swatch.value.toLowerCase() === current.toLowerCase()}
+            aria-label={swatch.label}
+            title={swatch.label}
+            onClick={() => pickColor(menu, swatch.value)}
+          />
+        ))}
+      </Palette>
+    )
+  }
+
+  const renderFill = () => {
+    if (!hasFill) {
+      return null
+    }
+
+    return (
+      <Group>
+        <BarButton
+          type="button"
+          aria-label="Fill colour"
+          aria-expanded={openMenu === 'fill'}
+          onClick={() => toggleMenu('fill')}
+        >
+          <Chip $color={currentFill} />
+          Fill
+        </BarButton>
+        {renderPalette('fill', fillSwatches, currentFill)}
+      </Group>
+    )
+  }
+
+  const renderStroke = () => {
+    if (!hasStroke) {
+      return null
+    }
+
+    return (
+      <Group>
+        <BarButton
+          type="button"
+          aria-label="Border colour"
+          aria-expanded={openMenu === 'stroke'}
+          onClick={() => toggleMenu('stroke')}
+        >
+          <Chip $color={currentStroke} $ring />
+          Border
+        </BarButton>
+        {renderPalette('stroke', strokeSwatches, currentStroke)}
+      </Group>
+    )
+  }
+
+  const renderSize = () => {
+    if (!hasText) {
+      return null
+    }
+
+    return (
+      <Group>
+        <Divider />
+        <BarButton
+          type="button"
+          aria-label="Smaller text"
+          disabled={currentSize <= smallestFontSize}
+          onClick={() => session.applyStyle({ fontSize: stepFontSize(currentSize, -1) })}
+        >
+          A−
+        </BarButton>
+        <SizeValue aria-label="Text size">{currentSize}</SizeValue>
+        <BarButton
+          type="button"
+          aria-label="Larger text"
+          disabled={currentSize >= largestFontSize}
+          onClick={() => session.applyStyle({ fontSize: stepFontSize(currentSize, 1) })}
+        >
+          A+
+        </BarButton>
+      </Group>
+    )
+  }
+
+  const renderAlign = () => {
+    if (!hasAlign) {
+      return null
+    }
+
+    return (
+      <Group>
+        <Divider />
+        {textAligns.map((align) => (
+          <BarButton
+            key={align.value}
+            type="button"
+            $active={currentAlign === align.value}
+            aria-label={align.label}
+            aria-pressed={currentAlign === align.value}
+            title={align.label}
+            onClick={() => session.applyStyle({ textAlign: align.value })}
+          >
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            >
+              <path d={alignPaths[align.value]} />
+            </svg>
+          </BarButton>
+        ))}
+      </Group>
+    )
+  }
+
+  const position = resolvePosition()
+
+  return (
+    <Bar role="toolbar" aria-label="Style" $left={position.left} $top={position.top}>
+      {renderFill()}
+      {renderStroke()}
+      {renderSize()}
+      {renderAlign()}
+    </Bar>
+  )
+})

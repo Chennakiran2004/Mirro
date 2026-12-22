@@ -16,9 +16,12 @@ export const ToolIcon = (props: ToolIconProps) => {
 
   const renderSticky = () => <path d="M4 4h12v8l-4 4H4zM12 16v-4h4" />
 
-  const renderRect = () => <rect x="3.5" y="5" width="13" height="10" rx="1.5" />
-
-  const renderEllipse = () => <ellipse cx="10" cy="10" rx="6.5" ry="5" />
+  const renderShape = () => (
+    <>
+      <rect x="3" y="3" width="9" height="9" rx="1.5" />
+      <circle cx="13" cy="13" r="4.5" />
+    </>
+  )
 
   const renderText = () => <path d="M5 5h10M10 5v10" />
 
@@ -29,18 +32,17 @@ export const ToolIcon = (props: ToolIconProps) => {
   const renderers: Record<ToolId, () => ReactNode> = {
     select: renderSelect,
     sticky: renderSticky,
-    rect: renderRect,
-    ellipse: renderEllipse,
+    shape: renderShape,
     text: renderText,
     connector: renderConnector,
     frame: renderFrame,
   }
 
-  const renderShape = () => renderers[tool]()
+  const renderIcon = () => renderers[tool]()
 
   return (
     <IconSvg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
-      {renderShape()}
+      {renderIcon()}
     </IconSvg>
   )
 }

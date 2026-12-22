@@ -2,6 +2,8 @@ import { makeAutoObservable } from 'mobx'
 
 import type { Point, Viewport } from '../services/geometry'
 import { zoomLimits } from '../services/toolCatalog'
+import type { ShapeKind } from '@/shared/types/boardObject'
+
 import type { ToolId } from '../services/toolCatalog'
 
 const clampZoom = (value: number) => {
@@ -14,6 +16,10 @@ export type BoardPanel = 'history' | 'comments' | 'ai'
 
 export class CanvasUiStore {
   activeTool: ToolId = 'select'
+
+  activeShape: ShapeKind = 'rectangle'
+
+  isShapePickerOpen = false
 
   zoom = 1
 
@@ -68,6 +74,19 @@ export class CanvasUiStore {
   setActiveTool(tool: ToolId) {
     this.activeTool = tool
     this.connectorSourceId = null
+    this.isShapePickerOpen = false
+  }
+
+  toggleShapePicker() {
+    const isOpening = !this.isShapePickerOpen
+
+    this.setActiveTool('shape')
+    this.isShapePickerOpen = isOpening
+  }
+
+  pickShape(kind: ShapeKind) {
+    this.setActiveTool('shape')
+    this.activeShape = kind
   }
 
   setViewportSize(width: number, height: number) {

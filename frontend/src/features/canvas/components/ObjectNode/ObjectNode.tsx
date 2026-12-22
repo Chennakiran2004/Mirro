@@ -1,11 +1,12 @@
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { observer } from 'mobx-react-lite'
-import { Ellipse, Group, Rect, Text } from 'react-konva'
+import { Ellipse, Group, Path, Rect, Text } from 'react-konva'
 import { useTheme } from 'styled-components'
 
 import type { BoardObject } from '@/shared/types/boardObject'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
+import { getShape } from '../../services/shapeCatalog'
 import { ConnectorNode } from '../ConnectorNode'
 
 type ObjectNodeProps = {
@@ -77,7 +78,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
 
   const renderLabel = (
     current: BoardObject,
-    align: 'left' | 'center',
+    defaultAlign: 'left' | 'center',
     verticalAlign: 'top' | 'middle',
     fitHeight = true,
   ) => {
@@ -91,7 +92,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
         width={current.w}
         height={fitHeight ? current.h : undefined}
         padding={textPadding}
-        align={align}
+        align={current.style.textAlign ?? defaultAlign}
         verticalAlign={verticalAlign}
         fontFamily={theme.fonts.body}
         fontSize={fontSize}
@@ -104,7 +105,14 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
 
   const renderSticky = () => (
     <>
-      <Rect x={3} y={3} width={object.w} height={object.h} fill={theme.colors.ink} cornerRadius={2} />
+      <Rect
+        x={3}
+        y={3}
+        width={object.w}
+        height={object.h}
+        fill={theme.colors.ink}
+        cornerRadius={2}
+      />
       <Rect
         width={object.w}
         height={object.h}
@@ -146,6 +154,31 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
     </>
   )
 
+  const renderShape = () => {
+    const shape = getShape(object.shape)
+    const insetX = object.w * shape.textInset.x
+    const insetY = object.h * shape.textInset.y
+
+    return (
+      <>
+        <Path
+          data={shape.outline(object.w, object.h)}
+          fill={object.style.fill}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          lineJoin="round"
+        />
+        <Group x={insetX} y={insetY}>
+          {renderLabel(
+            { ...object, w: object.w - insetX * 2, h: object.h - insetY * 2 },
+            'center',
+            'middle',
+          )}
+        </Group>
+      </>
+    )
+  }
+
   const renderText = () => (
     <>
       <Rect width={object.w} height={object.h} fill="transparent" />
@@ -180,6 +213,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
     sticky: renderSticky,
     rect: renderRect,
     ellipse: renderEllipse,
+    shape: renderShape,
     text: renderText,
     frame: renderFrame,
   }

@@ -130,7 +130,8 @@ const buildBrainstorm = (origin: Point): NewObjectInput[] => {
   const centerY = origin.y + ringHeight / 2 + noteHeight / 2
 
   const topic: NewObjectInput = {
-    type: 'ellipse',
+    type: 'shape',
+    shape: 'ellipse',
     x: centerX - topicWidth / 2,
     y: centerY - topicHeight / 2,
     w: topicWidth,

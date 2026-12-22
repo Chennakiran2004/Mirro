@@ -29,6 +29,12 @@ export const objectDefaults: Record<ObjectType, ObjectDefaults> = {
     text: '',
     style: { fill: theme.colors.paper, stroke: theme.colors.ink, fontSize: 16 },
   },
+  shape: {
+    w: 180,
+    h: 96,
+    text: '',
+    style: { fill: theme.colors.paper, stroke: theme.colors.ink, fontSize: 16 },
+  },
   text: {
     w: 220,
     h: 40,
@@ -49,6 +55,6 @@ export const objectDefaults: Record<ObjectType, ObjectDefaults> = {
   },
 }
 
-export const editableTypes: ObjectType[] = ['sticky', 'rect', 'ellipse', 'text', 'frame']
+export const editableTypes: ObjectType[] = ['sticky', 'rect', 'ellipse', 'shape', 'text', 'frame']
 
 export const editOnCreateTypes: ObjectType[] = ['sticky', 'text']
