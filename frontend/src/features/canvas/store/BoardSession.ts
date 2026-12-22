@@ -57,6 +57,12 @@ const cursorIntervalMs = 50
 
 const cullingMarginPx = 200
 
+const insertedTextWidth = 460
+
+const insertedLineHeight = 21
+
+const insertedCharsPerLine = 50
+
 export class BoardSession {
   readonly boardId: string
 
@@ -232,6 +238,54 @@ export class BoardSession {
 
       return rectsIntersect(view, object) || this.ui.isSelected(id)
     })
+  }
+
+  get selectedStickyIds() {
+    return this.ui.selectedIds.filter((id) => this.objects.get(id)?.type === 'sticky')
+  }
+
+  getViewportCenter(): Point {
+    return screenToWorld(this.ui.viewportCenter, this.ui.viewport)
+  }
+
+  getViewportPoint(xFraction: number, yFraction: number): Point {
+    const { viewportWidth, viewportHeight, viewport } = this.ui
+
+    return screenToWorld({ x: viewportWidth * xFraction, y: viewportHeight * yFraction }, viewport)
+  }
+
+  getDiagramOrigin(): Point {
+    return this.getViewportPoint(0.2, 0.5)
+  }
+
+  insertText(text: string) {
+    if (!this.canEdit) {
+      return
+    }
+
+    const origin = this.getViewportPoint(0.08, 0.12)
+    const wrappedLineCount = text
+      .split('\n')
+      .reduce((total, line) => total + Math.max(1, Math.ceil(line.length / insertedCharsPerLine)), 0)
+
+    const [id] = createBoardObjects(
+      this.doc,
+      [
+        {
+          type: 'text',
+          x: origin.x,
+          y: origin.y,
+          w: insertedTextWidth,
+          h: wrappedLineCount * insertedLineHeight + 24,
+          text,
+          style: { fontSize: 16 },
+        },
+      ],
+      this.userId,
+    )
+
+    this.undoManager.stopCapturing()
+    this.ui.select(id ? [id] : [])
   }
 
   focusObject(objectId: string) {

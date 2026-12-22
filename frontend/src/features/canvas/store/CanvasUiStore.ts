@@ -10,7 +10,7 @@ const clampZoom = (value: number) => {
   return Math.round(clamped * 100) / 100
 }
 
-export type BoardPanel = 'history' | 'comments'
+export type BoardPanel = 'history' | 'comments' | 'ai'
 
 export class CanvasUiStore {
   activeTool: ToolId = 'select'

@@ -11,6 +11,7 @@ Real-time collaborative whiteboard. Several people edit one board at once, edits
 - Saved board state with snapshots, compaction, named versions and restore
 - Comment threads on objects, mentions and notifications
 - REST API for board objects that writes into the live board
+- AI facilitator: sticky-note clustering, text-to-diagram and board summary, run as background jobs that any editor can undo
 
 ## Structure
 
@@ -18,7 +19,7 @@ Real-time collaborative whiteboard. Several people edit one board at once, edits
 | --- | --- |
 | `frontend` | React, TypeScript, MobX, styled-components, React-Konva |
 | `backend` | Node.js, Express, Hocuspocus, Prisma, PostgreSQL, Redis |
-| `ai` | Python and FastAPI service, added next |
+| `ai` | Python, FastAPI, scikit-learn and the OpenAI SDK |
 
 ## Run locally
 
@@ -39,7 +40,18 @@ npm run db:migrate
 npm run dev
 ```
 
-Start the frontend in a second terminal:
+Start the AI service in a second terminal. It uses a free mock provider until you set an OpenAI key in `ai/.env`:
+
+```bash
+cd ai
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --port 8100 --reload
+```
+
+Start the frontend in a third terminal:
 
 ```bash
 cd frontend

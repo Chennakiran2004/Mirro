@@ -20,5 +20,6 @@ src/
 | `history` | Version list, save and restore |
 | `comments` | Threads, replies, mentions |
 | `notifications` | The notification bell |
+| `ai` | The AI facilitator panel, job progress and summary |
 
 A feature is imported only through its `index.ts`.

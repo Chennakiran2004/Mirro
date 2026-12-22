@@ -1,5 +1,6 @@
 import { Router } from 'express'
 
+import { aiRoutes } from './ai/ai.routes'
 import { authRoutes } from './auth/auth.routes'
 import { boardsRoutes } from './boards/boards.routes'
 import { commentsRoutes } from './comments/comments.routes'
@@ -17,3 +18,4 @@ apiRoutes.use(objectsRoutes)
 apiRoutes.use(historyRoutes)
 apiRoutes.use(commentsRoutes)
 apiRoutes.use(notificationsRoutes)
+apiRoutes.use(aiRoutes)

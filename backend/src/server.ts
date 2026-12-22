@@ -1,5 +1,6 @@
 import { createApp } from './app'
 import { env } from './config/env'
+import { aiQueue } from './modules/ai/ai.queue'
 import { ensureDemoBoard } from './realtime/demoBoard'
 import { boardPersistence } from './realtime/persistence'
 import { getRealtimeServer } from './realtime/server'
@@ -17,6 +18,8 @@ const start = async () => {
 
   logger.info(`Realtime server listening on ws://localhost:${env.REALTIME_PORT}`)
 
+  aiQueue.startWorker()
+
   const api = createApp().listen(env.PORT, () => {
     logger.info(`API listening on http://localhost:${env.PORT}`)
   })
@@ -26,6 +29,7 @@ const start = async () => {
 
     api.close()
 
+    await aiQueue.close()
     await realtime.destroy()
     await boardPersistence.flushAll()
 

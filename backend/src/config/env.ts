@@ -11,6 +11,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16),
   JWT_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(7),
   DEMO_BOARD_ID: z.string().min(1).default('demo'),
+  AI_SERVICE_URL: z.string().min(1).default('http://localhost:8100'),
+  AI_INTERNAL_KEY: z.string().min(8).default('dev-internal-key'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
 })
 

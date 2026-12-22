@@ -31,6 +31,7 @@ Only `realtime/boardWriter.ts` changes a board document on the server. REST obje
 | Objects | `GET`, `POST /api/boards/:boardId/objects`, `PATCH`, `DELETE /api/boards/:boardId/objects/:objectId` |
 | Versions | `GET`, `POST /api/boards/:boardId/versions`, `POST /api/boards/:boardId/versions/:versionId/restore` |
 | Comments | `GET`, `POST /api/boards/:boardId/threads`, `POST /api/threads/:threadId/comments`, `PATCH /api/threads/:threadId` |
+| AI | `POST /api/boards/:boardId/ai/cluster`, `/ai/diagram`, `/ai/summarize`, `GET /api/boards/:boardId/ai/jobs`, `GET /api/ai/jobs/:jobId`, `POST /api/ai/jobs/:jobId/undo` |
 | Notifications | `GET /api/notifications`, `POST /api/notifications/:notificationId/read`, `POST /api/notifications/read-all` |
 
 Send `Authorization: Bearer <token>` for an account, or `x-share-token: <token>` for a share link.

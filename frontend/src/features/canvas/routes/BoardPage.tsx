@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { useCallback, useState } from 'react'
 
+import { AiPanel } from '@/features/ai'
 import { UserMenu, useAuthStore } from '@/features/auth'
 import { ShareDialog } from '@/features/boards'
 import { CommentsPanel } from '@/features/comments'
@@ -21,6 +22,8 @@ import { useBoardSession } from '../providers/BoardSessionProvider'
 import { Notice, Page, Workspace } from './BoardPage.styles'
 
 const commentsChangedEvent = 'comments:changed'
+
+const aiJobsChangedEvent = 'ai:jobs:changed'
 
 export const BoardPage = observer(() => {
   const session = useBoardSession()
@@ -43,6 +46,24 @@ export const BoardPage = observer(() => {
     [session],
   )
 
+  const subscribeToAiChanges = useCallback(
+    (onChange: () => void) =>
+      session.onServerEvent((event) => {
+        if (event === aiJobsChangedEvent) {
+          onChange()
+        }
+      }),
+    [session],
+  )
+
+  const renderAiToggle = () => {
+    if (!session.canEdit) {
+      return null
+    }
+
+    return <PanelToggle panel="ai" label="AI" />
+  }
+
   const renderHistoryControl = () => {
     if (!session.canEdit) {
       return null
@@ -64,6 +85,7 @@ export const BoardPage = observer(() => {
       <ConnectionBadge />
       <PresenceList />
       {renderHistoryControl()}
+      {renderAiToggle()}
       <PanelToggle panel="comments" label="Comments" />
       <PanelToggle panel="history" label="History" />
       {renderShareButton()}
@@ -94,6 +116,20 @@ export const BoardPage = observer(() => {
           selectedObjectId={selectedObjectId}
           subscribeToChanges={subscribeToCommentChanges}
           onFocusObject={session.focusObject}
+          onClose={ui.closePanel}
+        />
+      )
+    }
+
+    if (ui.activePanel === 'ai') {
+      return (
+        <AiPanel
+          boardId={session.boardId}
+          canUse={session.canEdit && authStore.isSignedIn}
+          selectedNoteIds={session.selectedStickyIds}
+          getDiagramOrigin={session.getDiagramOrigin}
+          subscribeToChanges={subscribeToAiChanges}
+          onInsertText={session.insertText}
           onClose={ui.closePanel}
         />
       )

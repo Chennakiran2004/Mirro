@@ -26,7 +26,7 @@ type AccessState =
   | { status: 'denied' }
   | { status: 'error' }
 
-const panelNames: BoardPanel[] = ['history', 'comments']
+const panelNames: BoardPanel[] = ['history', 'comments', 'ai']
 
 export const BoardRoute = observer(() => {
   const { boardId } = useParams()

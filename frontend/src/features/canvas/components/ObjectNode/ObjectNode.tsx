@@ -75,7 +75,12 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
     session.resizeObject(id, { x: node.x(), y: node.y(), w, h })
   }
 
-  const renderLabel = (current: BoardObject, align: 'left' | 'center', verticalAlign: 'top' | 'middle') => {
+  const renderLabel = (
+    current: BoardObject,
+    align: 'left' | 'center',
+    verticalAlign: 'top' | 'middle',
+    fitHeight = true,
+  ) => {
     if (isEditing) {
       return null
     }
@@ -84,7 +89,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
       <Text
         text={current.text}
         width={current.w}
-        height={current.h}
+        height={fitHeight ? current.h : undefined}
         padding={textPadding}
         align={align}
         verticalAlign={verticalAlign}
@@ -144,7 +149,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
   const renderText = () => (
     <>
       <Rect width={object.w} height={object.h} fill="transparent" />
-      {renderLabel(object, 'left', 'top')}
+      {renderLabel(object, 'left', 'top', false)}
     </>
   )
 
