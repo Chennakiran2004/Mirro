@@ -12,3 +12,42 @@ export const Workspace = styled.main`
   min-height: 0;
   overflow: hidden;
 `
+
+export const Notice = styled.div`
+  position: absolute;
+  top: ${({ theme }) => theme.space.lg};
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: ${({ theme }) => theme.space.sm} ${({ theme }) => theme.space.lg};
+  background: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.onInk};
+  border-radius: ${({ theme }) => theme.radii.md};
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-weight: ${({ theme }) => theme.fontWeights.medium};
+  white-space: nowrap;
+`
+
+export const StatusPage = styled.main`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: ${({ theme }) => theme.space.lg};
+  padding: ${({ theme }) => theme.space.xl};
+  text-align: center;
+`
+
+export const StatusTitle = styled.h1`
+  margin: 0;
+  font-size: ${({ theme }) => theme.fontSizes.xl};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+`
+
+export const StatusText = styled.p`
+  margin: 0;
+  max-width: 420px;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.muted};
+`

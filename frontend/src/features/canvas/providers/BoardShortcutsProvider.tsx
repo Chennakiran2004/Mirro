@@ -51,6 +51,7 @@ const handlePlainKey = (session: BoardSession, event: KeyboardEvent) => {
   if (event.key === 'Escape') {
     session.ui.clearSelection()
     session.ui.setActiveTool('select')
+    session.ui.closePanel()
 
     return
   }
@@ -68,7 +69,7 @@ const handlePlainKey = (session: BoardSession, event: KeyboardEvent) => {
 
   const tool = findToolByShortcut(event.key)
 
-  if (tool) {
+  if (tool && session.canEdit) {
     session.ui.setActiveTool(tool.id)
   }
 }

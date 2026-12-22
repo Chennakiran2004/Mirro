@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ThemeProvider } from 'styled-components'
 
+import { AuthProvider } from '@/features/auth'
 import { GlobalStyle, theme } from '@/shared/theme'
 
 type AppProvidersProps = {
@@ -13,7 +14,7 @@ export const AppProviders = (props: AppProvidersProps) => {
   return (
     <ThemeProvider theme={theme}>
       <GlobalStyle />
-      {children}
+      <AuthProvider>{children}</AuthProvider>
     </ThemeProvider>
   )
 }

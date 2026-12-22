@@ -51,6 +51,7 @@ export const SelectionTransformer = observer(() => {
       rotateEnabled={false}
       flipEnabled={false}
       keepRatio={false}
+      resizeEnabled={session.canEdit}
       ignoreStroke
       padding={4}
       borderStroke={theme.colors.accent}

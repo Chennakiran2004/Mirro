@@ -14,7 +14,9 @@ export type HealthReport = {
 
 export const healthService = {
   async fetchHealth(): Promise<HealthReport> {
-    const response = await apiClient.get<HealthReport>('/health')
+    const response = await apiClient.get<HealthReport>('/health', {
+      validateStatus: (status) => status === 200 || status === 503,
+    })
 
     return response.data
   },

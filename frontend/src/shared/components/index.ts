@@ -1,3 +1,7 @@
+export { Avatar } from './Avatar'
 export { Button } from './Button'
+export { Dialog } from './Dialog'
 export { Logo } from './Logo'
+export { SidePanel } from './SidePanel'
+export { TextField } from './TextField'
 export { TopBar } from './TopBar'

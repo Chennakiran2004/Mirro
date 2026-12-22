@@ -1,22 +1,34 @@
 import { createApp } from './app'
 import { env } from './config/env'
+import { ensureDemoBoard } from './realtime/demoBoard'
+import { boardPersistence } from './realtime/persistence'
+import { getRealtimeServer } from './realtime/server'
 import { connectRedis, redis } from './shared/cache/redis'
 import { prisma } from './shared/db/prisma'
 import { logger } from './shared/logger/logger'
 
 const start = async () => {
   await connectRedis()
+  await ensureDemoBoard()
 
-  const app = createApp()
+  const realtime = getRealtimeServer()
 
-  const server = app.listen(env.PORT, () => {
+  await realtime.listen()
+
+  logger.info(`Realtime server listening on ws://localhost:${env.REALTIME_PORT}`)
+
+  const api = createApp().listen(env.PORT, () => {
     logger.info(`API listening on http://localhost:${env.PORT}`)
   })
 
   const shutdown = async (signal: string) => {
     logger.info(`${signal} received, shutting down`)
 
-    server.close()
+    api.close()
+
+    await realtime.destroy()
+    await boardPersistence.flushAll()
+
     redis.disconnect()
     await prisma.$disconnect()
 
@@ -28,7 +40,7 @@ const start = async () => {
 }
 
 start().catch((error) => {
-  logger.error({ err: error }, 'API failed to start')
+  logger.error({ err: error }, 'Server failed to start')
 
   process.exit(1)
 })

@@ -1,26 +1,143 @@
-import { Navigate, useParams } from 'react-router-dom'
+import { observer } from 'mobx-react-lite'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { useTheme } from 'styled-components'
+
+import { useAuthStore } from '@/features/auth'
+import { boardsService } from '@/features/boards'
+import type { BoardAccess } from '@/features/boards'
+import { TopBar } from '@/shared/components'
+import { getErrorStatus } from '@/shared/lib/apiClient'
+import { authStorage } from '@/shared/lib/authStorage'
+import { getGuestId, getGuestName, pickColor } from '@/shared/lib/guestIdentity'
 
 import { BoardSessionProvider } from '../providers/BoardSessionProvider'
 import { BoardShortcutsProvider } from '../providers/BoardShortcutsProvider'
+import type { BoardPanel } from '../store/CanvasUiStore'
 
 import { BoardPage } from './BoardPage'
+import { Page, StatusPage, StatusText, StatusTitle } from './BoardPage.styles'
+import { InitialPanel } from './InitialPanel'
 
-export const BoardRoute = () => {
+type AccessState =
+  | { status: 'loading' }
+  | { status: 'ready'; access: BoardAccess }
+  | { status: 'signInRequired' }
+  | { status: 'denied' }
+  | { status: 'error' }
+
+const panelNames: BoardPanel[] = ['history', 'comments']
+
+export const BoardRoute = observer(() => {
   const { boardId } = useParams()
+
+  const [searchParams] = useSearchParams()
+
+  const theme = useTheme()
+
+  const authStore = useAuthStore()
+
+  const [state, setState] = useState<AccessState>({ status: 'loading' })
+
+  const shareToken = searchParams.get('share')
+  const requestedPanel = panelNames.find((panel) => panel === searchParams.get('panel')) ?? null
+  const authStatus = authStore.status
+  const userId = authStore.user?.id
+
+  useEffect(() => {
+    if (!boardId || authStatus === 'loading') {
+      return
+    }
+
+    let isCurrent = true
+
+    authStorage.setShareToken(shareToken)
+    setState({ status: 'loading' })
+
+    boardsService
+      .fetchAccess(boardId)
+      .then((access) => {
+        if (isCurrent) {
+          setState({ status: 'ready', access })
+        }
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent) {
+          return
+        }
+
+        const status = getErrorStatus(error)
+
+        if (status === 401) {
+          setState({ status: 'signInRequired' })
+        } else if (status === 403 || status === 404) {
+          setState({ status: 'denied' })
+        } else {
+          setState({ status: 'error' })
+        }
+      })
+
+    return () => {
+      isCurrent = false
+      authStorage.setShareToken(null)
+    }
+  }, [boardId, shareToken, authStatus, userId])
 
   if (!boardId) {
     return <Navigate to="/" replace />
   }
 
-  const renderPage = () => (
-    <BoardShortcutsProvider>
-      <BoardPage />
-    </BoardShortcutsProvider>
+  const renderStatus = (title: string, text: string) => (
+    <Page>
+      <TopBar title="Mirro" />
+      <StatusPage>
+        <StatusTitle>{title}</StatusTitle>
+        <StatusText>{text}</StatusText>
+        <Link to="/">Back to the home page</Link>
+      </StatusPage>
+    </Page>
   )
 
-  return (
-    <BoardSessionProvider key={boardId} boardId={boardId}>
-      {renderPage()}
-    </BoardSessionProvider>
-  )
-}
+  const renderBoard = (access: BoardAccess) => {
+    const guestId = getGuestId()
+    const { user, token } = authStore
+
+    const presenceUser = user
+      ? { id: user.id, name: user.name, color: user.cursorColor }
+      : { id: guestId, name: getGuestName(guestId), color: pickColor(guestId, theme.colors.cursors) }
+
+    return (
+      <BoardSessionProvider
+        key={`${boardId}:${presenceUser.id}:${access.role}`}
+        boardId={boardId}
+        boardName={access.board.name}
+        role={access.role}
+        user={presenceUser}
+        credentials={{ accessToken: token ?? undefined, shareToken: shareToken ?? undefined }}
+      >
+        <BoardShortcutsProvider>
+          <InitialPanel panel={requestedPanel} />
+          <BoardPage />
+        </BoardShortcutsProvider>
+      </BoardSessionProvider>
+    )
+  }
+
+  if (state.status === 'signInRequired') {
+    return <Navigate to="/login" replace state={{ from: `/board/${boardId}` }} />
+  }
+
+  if (state.status === 'denied') {
+    return renderStatus('You do not have access to this board', 'Ask the owner to invite you or send a share link.')
+  }
+
+  if (state.status === 'error') {
+    return renderStatus('The board could not be loaded', 'Check that the backend is running, then reload the page.')
+  }
+
+  if (state.status === 'loading') {
+    return renderStatus('Loading board', 'Checking your access.')
+  }
+
+  return renderBoard(state.access)
+})

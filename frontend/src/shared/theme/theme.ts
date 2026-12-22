@@ -13,6 +13,7 @@ export const theme = {
     inkHover: '#2A2A2A',
     success: '#1E7B46',
     danger: '#C2261D',
+    cursors: ['#C2385F', '#0B7A6C', '#2456C9', '#8A3FC4', '#B3530B', '#1E7B46'],
     sticky: {
       yellow: '#FFD60A',
       pink: '#FF8FAB',

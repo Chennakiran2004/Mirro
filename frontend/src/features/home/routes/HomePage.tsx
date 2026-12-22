@@ -1,3 +1,4 @@
+import { UserMenu } from '@/features/auth'
 import { TopBar } from '@/shared/components'
 
 import { ApiStatus } from '../components/ApiStatus'
@@ -8,7 +9,7 @@ import { Content, Page } from './HomePage.styles'
 const demoBoardPath = '/board/demo'
 
 export const HomePage = () => {
-  const renderTopBar = () => <TopBar title="Mirro" subtitle="Collaborative whiteboard" />
+  const renderTopBar = () => <TopBar title="Mirro" subtitle="Collaborative whiteboard" actions={<UserMenu showBoardsLink />} />
 
   const renderContent = () => (
     <Content>

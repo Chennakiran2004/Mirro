@@ -10,6 +10,8 @@ const clampZoom = (value: number) => {
   return Math.round(clamped * 100) / 100
 }
 
+export type BoardPanel = 'history' | 'comments'
+
 export class CanvasUiStore {
   activeTool: ToolId = 'select'
 
@@ -28,6 +30,8 @@ export class CanvasUiStore {
   editingId: string | null = null
 
   connectorSourceId: string | null = null
+
+  activePanel: BoardPanel | null = null
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true })
@@ -69,6 +73,25 @@ export class CanvasUiStore {
   setViewportSize(width: number, height: number) {
     this.viewportWidth = width
     this.viewportHeight = height
+  }
+
+  togglePanel(panel: BoardPanel) {
+    this.activePanel = this.activePanel === panel ? null : panel
+  }
+
+  openPanel(panel: BoardPanel) {
+    this.activePanel = panel
+  }
+
+  closePanel() {
+    this.activePanel = null
+  }
+
+  centerOn(point: Point) {
+    const center = this.viewportCenter
+
+    this.panX = center.x - point.x * this.zoom
+    this.panY = center.y - point.y * this.zoom
   }
 
   panBy(dx: number, dy: number) {

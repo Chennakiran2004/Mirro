@@ -8,6 +8,9 @@ const envSchema = z.object({
   REALTIME_PORT: z.coerce.number().int().positive().default(1234),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
+  JWT_SECRET: z.string().min(16),
+  JWT_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(7),
+  DEMO_BOARD_ID: z.string().min(1).default('demo'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
 })
 

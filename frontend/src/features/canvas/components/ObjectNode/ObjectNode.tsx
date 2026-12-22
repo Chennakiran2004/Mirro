@@ -39,7 +39,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
 
   const isEditing = ui.editingId === id
   const isConnectorSource = ui.connectorSourceId === id
-  const isDraggable = ui.activeTool === 'select' && !isEditing
+  const isDraggable = session.canEdit && ui.activeTool === 'select' && !isEditing
 
   const stroke = isConnectorSource ? theme.colors.accent : (object.style.stroke ?? theme.colors.ink)
   const strokeWidth = isConnectorSource ? 3 : 1.5

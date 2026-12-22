@@ -1,26 +1,40 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { getGuestId } from '@/shared/lib/guestIdentity'
+import { realtimeUrl } from '@/shared/lib/endpoints'
+import type { BoardRole } from '@/shared/types/boardRole'
 
 import { BoardSession } from '../store/BoardSession'
+import type { BoardCredentials } from '../store/BoardSession'
+import type { PresenceUser } from '../store/PresenceStore'
 
 const BoardSessionContext = createContext<BoardSession | null>(null)
 
-const realtimeUrl = import.meta.env.VITE_REALTIME_URL ?? 'ws://localhost:1234'
-
 type BoardSessionProviderProps = {
   boardId: string
+  boardName: string
+  role: BoardRole
+  user: PresenceUser
+  credentials: BoardCredentials
   children: ReactNode
 }
 
 export const BoardSessionProvider = (props: BoardSessionProviderProps) => {
-  const { boardId, children } = props
+  const { boardId, boardName, role, user, credentials, children } = props
+
+  const { accessToken, shareToken } = credentials
 
   const [session, setSession] = useState<BoardSession | null>(null)
 
   useEffect(() => {
-    const created = new BoardSession({ boardId, userId: getGuestId(), realtimeUrl })
+    const created = new BoardSession({
+      boardId,
+      boardName,
+      role,
+      user: { id: user.id, name: user.name, color: user.color },
+      credentials: { accessToken, shareToken },
+      realtimeUrl,
+    })
 
     setSession(created)
 
@@ -28,7 +42,7 @@ export const BoardSessionProvider = (props: BoardSessionProviderProps) => {
       setSession(null)
       created.dispose()
     }
-  }, [boardId])
+  }, [boardId, boardName, role, user.id, user.name, user.color, accessToken, shareToken])
 
   if (!session) {
     return null

@@ -9,6 +9,7 @@ import { useBoardSession } from '../../providers/BoardSessionProvider'
 import { normalizeRect } from '../../services/geometry'
 import type { Point } from '../../services/geometry'
 import { ObjectNode } from '../ObjectNode'
+import { RemoteCursors } from '../RemoteCursors'
 import { SelectionTransformer } from '../SelectionTransformer'
 import { TextEditor } from '../TextEditor'
 
@@ -143,6 +144,9 @@ export const BoardStage = observer(() => {
 
   const handleMouseMove = (event: KonvaEventObject<MouseEvent>) => {
     const panOrigin = panOriginRef.current
+    const worldPointer = getWorldPointer(event.target.getStage())
+
+    session.updateCursor(worldPointer)
 
     if (panOrigin) {
       ui.panBy(event.evt.clientX - panOrigin.x, event.evt.clientY - panOrigin.y)
@@ -155,11 +159,14 @@ export const BoardStage = observer(() => {
       return
     }
 
-    const pointer = getWorldPointer(event.target.getStage())
-
-    if (pointer) {
-      setMarquee({ ...marquee, end: pointer })
+    if (worldPointer) {
+      setMarquee({ ...marquee, end: worldPointer })
     }
+  }
+
+  const handleMouseLeave = () => {
+    session.updateCursor(null)
+    handleMouseUp()
   }
 
   const handleMouseUp = () => {
@@ -200,7 +207,7 @@ export const BoardStage = observer(() => {
     return ui.activeTool === 'select' ? 'default' : 'crosshair'
   }
 
-  const renderObjects = () => objects.orderedIds.map((id) => <ObjectNode key={id} id={id} />)
+  const renderObjects = () => session.visibleIds.map((id) => <ObjectNode key={id} id={id} />)
 
   const renderMarquee = () => {
     if (!marquee) {
@@ -236,7 +243,7 @@ export const BoardStage = observer(() => {
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
+      onMouseLeave={handleMouseLeave}
     >
       <Layer>
         {renderObjects()}
@@ -251,6 +258,14 @@ export const BoardStage = observer(() => {
       return null
     }
 
+    if (!session.isLoaded) {
+      return <EmptyHint>Loading board</EmptyHint>
+    }
+
+    if (!session.canEdit) {
+      return <EmptyHint>This board is empty.</EmptyHint>
+    }
+
     return <EmptyHint>Pick a tool on the left, then click the board to add it.</EmptyHint>
   }
 
@@ -260,6 +275,7 @@ export const BoardStage = observer(() => {
     <Surface
       ref={containerRef}
       data-testid="board-stage"
+      data-object-count={objects.count}
       $cell={cell}
       $offsetX={ui.panX}
       $offsetY={ui.panY}
@@ -267,6 +283,7 @@ export const BoardStage = observer(() => {
     >
       {renderStage()}
       {renderEmptyHint()}
+      <RemoteCursors />
       <TextEditor />
     </Surface>
   )

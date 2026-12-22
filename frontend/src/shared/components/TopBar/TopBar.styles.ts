@@ -6,9 +6,10 @@ export const Bar = styled.header`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: ${({ theme }) => theme.space.lg};
-  height: ${({ theme }) => theme.sizes.topBar};
-  padding: 0 ${({ theme }) => theme.space.lg};
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.space.sm} ${({ theme }) => theme.space.lg};
+  min-height: ${({ theme }) => theme.sizes.topBar};
+  padding: 10px ${({ theme }) => theme.space.lg};
   background: ${({ theme }) => theme.colors.ink};
   color: ${({ theme }) => theme.colors.onInk};
 `
@@ -17,7 +18,7 @@ export const Brand = styled(Link)`
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.space.md};
-  flex: 1 1 auto;
+  flex: 1 1 160px;
   min-width: 0;
   overflow: hidden;
   text-decoration: none;
@@ -44,8 +45,10 @@ export const Subtitle = styled.span`
 `
 
 export const Actions = styled.div`
-  flex: none;
+  flex: 0 1 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: ${({ theme }) => theme.space.md};
 `

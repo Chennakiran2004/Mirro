@@ -11,4 +11,14 @@ src/
   shared/     Components, theme, API client and types used by every feature
 ```
 
+| Feature | Covers |
+| --- | --- |
+| `home` | Landing page and system status |
+| `auth` | Sign in, registration, the signed-in user |
+| `boards` | Board list, creation, sharing |
+| `canvas` | The board itself: stage, objects, tools, session, presence |
+| `history` | Version list, save and restore |
+| `comments` | Threads, replies, mentions |
+| `notifications` | The notification bell |
+
 A feature is imported only through its `index.ts`.

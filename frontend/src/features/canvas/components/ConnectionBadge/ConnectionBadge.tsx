@@ -9,6 +9,7 @@ const labels: Record<ConnectionStatus, string> = {
   connecting: 'Connecting',
   connected: 'Live',
   disconnected: 'Offline',
+  denied: 'No access',
 }
 
 export const ConnectionBadge = observer(() => {

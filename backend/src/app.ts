@@ -13,9 +13,14 @@ export const createApp = () => {
   const app = express()
 
   app.use(helmet())
-  app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }))
+  app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()), credentials: true }))
   app.use(express.json({ limit: '1mb' }))
-  app.use(pinoHttp({ logger }))
+  app.use(
+    pinoHttp({
+      logger,
+      customLogLevel: (_req, res, error) => (error || res.statusCode >= 500 ? 'warn' : 'debug'),
+    }),
+  )
 
   app.use('/api', apiRoutes)
 

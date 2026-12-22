@@ -32,5 +32,9 @@ export const ToolRail = observer(() => {
 
   const renderTools = () => toolCatalog.map(renderTool)
 
+  if (!session.canEdit) {
+    return null
+  }
+
   return <Rail aria-label="Tools">{renderTools()}</Rail>
 })

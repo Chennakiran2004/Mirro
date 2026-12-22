@@ -1,8 +1,11 @@
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import { makeAutoObservable, reaction, runInAction } from 'mobx'
+import { IndexeddbPersistence } from 'y-indexeddb'
 import * as Y from 'yjs'
 
 import type { BoardObject, ObjectType } from '@/shared/types/boardObject'
+import { hasRole } from '@/shared/types/boardRole'
+import type { BoardRole } from '@/shared/types/boardRole'
 
 import {
   createBoardObjects,
@@ -12,32 +15,60 @@ import {
   removeBoardObjects,
 } from '../services/boardDocument'
 import type { NewObjectInput, ObjectPatch } from '../services/boardDocument'
-import { rectContains, rectsIntersect } from '../services/geometry'
+import { rectContains, rectsIntersect, screenToWorld } from '../services/geometry'
 import type { Point, Rect } from '../services/geometry'
 import { editOnCreateTypes, editableTypes, minObjectSize, objectDefaults } from '../services/objectDefaults'
 
 import { BoardObjectsStore } from './BoardObjectsStore'
 import { CanvasUiStore } from './CanvasUiStore'
+import { PresenceStore } from './PresenceStore'
+import type { PresenceUser } from './PresenceStore'
 
-export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected'
+export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'denied'
+
+export type BoardCredentials = {
+  accessToken?: string
+  shareToken?: string
+}
 
 type BoardSessionOptions = {
   boardId: string
-  userId: string
+  boardName: string
+  role: BoardRole
+  user: PresenceUser
+  credentials: BoardCredentials
   realtimeUrl: string
 }
+
+type ServerEventListener = (event: string) => void
 
 type DragState = {
   anchorId: string
   origins: Map<string, Point>
+  pending: Point | null
+  lastWriteAt: number
 }
 
 const pasteOffset = 24
 
+const dragWriteIntervalMs = 33
+
+const cursorIntervalMs = 50
+
+const cullingMarginPx = 200
+
 export class BoardSession {
   readonly boardId: string
 
+  readonly boardName: string
+
+  readonly role: BoardRole
+
+  readonly user: PresenceUser
+
   readonly userId: string
+
+  readonly presence = new PresenceStore()
 
   readonly doc = new Y.Doc()
 
@@ -47,11 +78,19 @@ export class BoardSession {
 
   status: ConnectionStatus = 'connecting'
 
+  isLoaded = false
+
   canUndo = false
 
   canRedo = false
 
   private readonly provider: HocuspocusProvider
+
+  private readonly localCache: IndexeddbPersistence
+
+  private readonly serverEventListeners = new Set<ServerEventListener>()
+
+  private lastCursorSentAt = 0
 
   private readonly undoManager: Y.UndoManager
 
@@ -63,15 +102,32 @@ export class BoardSession {
 
   constructor(options: BoardSessionOptions) {
     this.boardId = options.boardId
-    this.userId = options.userId
+    this.boardName = options.boardName
+    this.role = options.role
+    this.user = options.user
+    this.userId = options.user.id
 
-    makeAutoObservable<BoardSession, 'provider' | 'undoManager' | 'disposers' | 'clipboard' | 'dragState'>(
+    makeAutoObservable<
+      BoardSession,
+      | 'provider'
+      | 'localCache'
+      | 'serverEventListeners'
+      | 'lastCursorSentAt'
+      | 'undoManager'
+      | 'disposers'
+      | 'clipboard'
+      | 'dragState'
+    >(
       this,
       {
         doc: false,
         objects: false,
         ui: false,
+        presence: false,
         provider: false,
+        localCache: false,
+        serverEventListeners: false,
+        lastCursorSentAt: false,
         undoManager: false,
         disposers: false,
         clipboard: false,
@@ -98,26 +154,130 @@ export class BoardSession {
       ),
     )
 
+    this.localCache = new IndexeddbPersistence(`mirro-board-${options.boardId}`, this.doc)
+
+    void this.localCache.whenSynced.then(this.markLoaded)
+
     this.provider = new HocuspocusProvider({
       url: options.realtimeUrl,
       name: options.boardId,
       document: this.doc,
+      token: JSON.stringify(options.credentials),
       onStatus: ({ status }) => {
         runInAction(() => {
-          this.status = status as ConnectionStatus
+          if (this.status !== 'denied') {
+            this.status = status as ConnectionStatus
+          }
         })
       },
+      onSynced: this.markLoaded,
+      onAuthenticationFailed: () => {
+        runInAction(() => {
+          this.status = 'denied'
+        })
+      },
+      onStateless: ({ payload }) => {
+        this.serverEventListeners.forEach((listener) => listener(payload))
+      },
     })
+
+    const { awareness } = this.provider
+
+    if (awareness) {
+      awareness.setLocalStateField('user', options.user)
+      awareness.setLocalStateField('cursor', null)
+
+      this.disposers.push(this.presence.attach(awareness))
+    }
+  }
+
+  get canEdit() {
+    return hasRole(this.role, 'EDITOR')
+  }
+
+  get canComment() {
+    return hasRole(this.role, 'COMMENTER')
+  }
+
+  get isOwner() {
+    return this.role === 'OWNER'
+  }
+
+  get visibleIds() {
+    const { viewport, viewportWidth, viewportHeight } = this.ui
+
+    const start = screenToWorld({ x: -cullingMarginPx, y: -cullingMarginPx }, viewport)
+    const end = screenToWorld(
+      { x: viewportWidth + cullingMarginPx, y: viewportHeight + cullingMarginPx },
+      viewport,
+    )
+    const view = { x: start.x, y: start.y, w: end.x - start.x, h: end.y - start.y }
+
+    const isShapeVisible = (id: string | undefined) => {
+      const shape = id ? this.objects.get(id) : undefined
+
+      return shape !== undefined && rectsIntersect(view, shape)
+    }
+
+    return this.objects.orderedIds.filter((id) => {
+      const object = this.objects.get(id)
+
+      if (!object) {
+        return false
+      }
+
+      if (object.type === 'connector') {
+        return isShapeVisible(object.from?.objectId) || isShapeVisible(object.to?.objectId)
+      }
+
+      return rectsIntersect(view, object) || this.ui.isSelected(id)
+    })
+  }
+
+  focusObject(objectId: string) {
+    const object = this.objects.get(objectId)
+
+    if (!object || object.type === 'connector') {
+      return
+    }
+
+    this.ui.select([objectId])
+    this.ui.centerOn({ x: object.x + object.w / 2, y: object.y + object.h / 2 })
+  }
+
+  onServerEvent(listener: ServerEventListener) {
+    this.serverEventListeners.add(listener)
+
+    return () => {
+      this.serverEventListeners.delete(listener)
+    }
+  }
+
+  updateCursor(point: Point | null) {
+    const now = Date.now()
+
+    if (point !== null && now - this.lastCursorSentAt < cursorIntervalMs) {
+      return
+    }
+
+    this.lastCursorSentAt = now
+    this.provider.awareness?.setLocalStateField('cursor', point)
   }
 
   dispose() {
     this.disposers.forEach((dispose) => dispose())
+    this.serverEventListeners.clear()
     this.undoManager.destroy()
     this.provider.destroy()
+    void this.localCache.destroy()
     this.doc.destroy()
   }
 
   addObjectAt(type: ObjectType, point: Point) {
+    if (!this.canEdit) {
+      return
+    }
+
     const defaults = objectDefaults[type]
 
     const [id] = createBoardObjects(
@@ -145,7 +305,7 @@ export class BoardSession {
   pickConnectorEnd(objectId: string) {
     const target = this.objects.get(objectId)
 
-    if (!target || target.type === 'connector') {
+    if (!this.canEdit || !target || target.type === 'connector') {
       return
     }
 
@@ -205,7 +365,7 @@ export class BoardSession {
   startEditing(objectId: string) {
     const object = this.objects.get(objectId)
 
-    if (object && editableTypes.includes(object.type)) {
+    if (this.canEdit && object && editableTypes.includes(object.type)) {
       this.ui.startEditing(objectId)
     }
   }
@@ -215,7 +375,7 @@ export class BoardSession {
 
     this.ui.stopEditing()
 
-    if (!object || object.text === text) {
+    if (!this.canEdit || !object || object.text === text) {
       return
     }
 
@@ -239,6 +399,10 @@ export class BoardSession {
   }
 
   beginDrag(objectId: string) {
+    if (!this.canEdit) {
+      return
+    }
+
     if (!this.ui.isSelected(objectId)) {
       this.ui.select([objectId])
     }
@@ -264,7 +428,7 @@ export class BoardSession {
     })
 
     this.undoManager.stopCapturing()
-    this.dragState = { anchorId: objectId, origins }
+    this.dragState = { anchorId: objectId, origins, pending: null, lastWriteAt: 0 }
   }
 
   dragTo(position: Point) {
@@ -274,29 +438,29 @@ export class BoardSession {
       return
     }
 
-    const anchorOrigin = drag.origins.get(drag.anchorId)
+    drag.pending = position
 
-    if (!anchorOrigin) {
-      return
+    if (Date.now() - drag.lastWriteAt >= dragWriteIntervalMs) {
+      this.writeDragPosition(drag)
     }
-
-    const dx = position.x - anchorOrigin.x
-    const dy = position.y - anchorOrigin.y
-
-    const patches: ObjectPatch[] = [...drag.origins.entries()].map(([id, origin]) => ({
-      id,
-      changes: { x: origin.x + dx, y: origin.y + dy },
-    }))
-
-    patchBoardObjects(this.doc, patches, this.userId)
   }
 
   endDrag() {
+    const drag = this.dragState
+
+    if (drag) {
+      this.writeDragPosition(drag)
+    }
+
     this.dragState = null
     this.undoManager.stopCapturing()
   }
 
   resizeObject(objectId: string, rect: Rect) {
+    if (!this.canEdit) {
+      return
+    }
+
     const changes = {
       x: rect.x,
       y: rect.y,
@@ -309,7 +473,7 @@ export class BoardSession {
   }
 
   deleteSelected() {
-    if (!this.ui.hasSelection) {
+    if (!this.canEdit || !this.ui.hasSelection) {
       return
     }
 
@@ -323,6 +487,10 @@ export class BoardSession {
   }
 
   paste() {
+    if (!this.canEdit) {
+      return
+    }
+
     this.insertCopies(this.clipboard)
 
     this.clipboard = this.clipboard.map((object) => ({
@@ -333,17 +501,54 @@ export class BoardSession {
   }
 
   duplicateSelected() {
+    if (!this.canEdit) {
+      return
+    }
+
     this.insertCopies(this.snapshotSelection())
   }
 
   undo() {
+    if (!this.canEdit) {
+      return
+    }
+
     this.ui.stopEditing()
     this.undoManager.undo()
   }
 
   redo() {
+    if (!this.canEdit) {
+      return
+    }
+
     this.ui.stopEditing()
     this.undoManager.redo()
+  }
+
+  private markLoaded() {
+    this.isLoaded = true
+  }
+
+  private writeDragPosition(drag: DragState) {
+    const anchorOrigin = drag.origins.get(drag.anchorId)
+
+    if (!anchorOrigin || !drag.pending) {
+      return
+    }
+
+    const dx = drag.pending.x - anchorOrigin.x
+    const dy = drag.pending.y - anchorOrigin.y
+
+    const patches: ObjectPatch[] = [...drag.origins.entries()].map(([id, origin]) => ({
+      id,
+      changes: { x: origin.x + dx, y: origin.y + dy },
+    }))
+
+    drag.pending = null
+    drag.lastWriteAt = Date.now()
+
+    patchBoardObjects(this.doc, patches, this.userId)
   }
 
   private syncHistoryState() {
