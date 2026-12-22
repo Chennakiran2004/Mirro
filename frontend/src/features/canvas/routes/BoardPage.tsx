@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite'
 import { useCallback, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { AiPanel } from '@/features/ai'
 import { UserMenu, useAuthStore } from '@/features/auth'
@@ -19,7 +20,7 @@ import { ToolRail } from '../components/ToolRail'
 import { ZoomControl } from '../components/ZoomControl'
 import { useBoardSession } from '../providers/BoardSessionProvider'
 
-import { Notice, Page, Workspace } from './BoardPage.styles'
+import { Notice, NoticeLink, Page, Workspace } from './BoardPage.styles'
 
 const commentsChangedEvent = 'comments:changed'
 
@@ -29,6 +30,8 @@ export const BoardPage = observer(() => {
   const session = useBoardSession()
 
   const authStore = useAuthStore()
+
+  const location = useLocation()
 
   const [isShareOpen, setIsShareOpen] = useState(false)
 
@@ -97,6 +100,17 @@ export const BoardPage = observer(() => {
   const renderNotice = () => {
     if (session.canEdit) {
       return null
+    }
+
+    if (!authStore.isSignedIn) {
+      return (
+        <Notice role="status">
+          You are watching this board live.
+          <NoticeLink to="/register" state={{ from: `${location.pathname}${location.search}` }}>
+            Sign up to edit
+          </NoticeLink>
+        </Notice>
+      )
     }
 
     return <Notice role="status">{roleLabels[session.role]} access: you can look but not edit</Notice>

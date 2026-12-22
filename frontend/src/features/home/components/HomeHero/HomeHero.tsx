@@ -1,28 +1,54 @@
-import { Headline, Hero, Lead, OpenBoardLink } from './HomeHero.styles'
+import { ActionRow, PrimaryLink } from '../landing.styles'
+import { PromoVideo } from '../PromoVideo'
+import { WatchDemoButton } from '../WatchDemoButton'
+
+import { Headline, Hero, Highlight, Inner, Intro, Lead, Media, Tag } from './HomeHero.styles'
 
 type HomeHeroProps = {
-  boardPath: string
+  startPath: string
+  onWatchDemo: () => void
 }
 
 export const HomeHero = (props: HomeHeroProps) => {
-  const { boardPath } = props
+  const { startPath, onWatchDemo } = props
 
-  const renderHeadline = () => <Headline>Think together on one board.</Headline>
+  const renderHeadline = () => (
+    <Headline>
+      Think together on <Highlight>one board.</Highlight>
+    </Headline>
+  )
 
   const renderLead = () => (
     <Lead>
-      Mirro is a real-time whiteboard for sticky notes, shapes and diagrams, with an AI facilitator
-      that organises what your team writes.
+      Sticky notes, shapes and diagrams that sync the moment anyone moves them. When the board gets
+      messy, the AI groups the notes, draws the diagram and writes the summary.
     </Lead>
   )
 
-  const renderAction = () => <OpenBoardLink to={boardPath}>Open the demo board</OpenBoardLink>
+  const renderActions = () => (
+    <ActionRow>
+      <PrimaryLink to={startPath}>Start a board, free</PrimaryLink>
+      <WatchDemoButton onClick={onWatchDemo} />
+    </ActionRow>
+  )
+
+  const renderIntro = () => (
+    <Intro>
+      <Tag>Real-time whiteboard with an AI facilitator</Tag>
+      {renderHeadline()}
+      {renderLead()}
+      {renderActions()}
+    </Intro>
+  )
 
   return (
     <Hero>
-      {renderHeadline()}
-      {renderLead()}
-      {renderAction()}
+      <Inner>
+        {renderIntro()}
+        <Media>
+          <PromoVideo />
+        </Media>
+      </Inner>
     </Hero>
   )
 }

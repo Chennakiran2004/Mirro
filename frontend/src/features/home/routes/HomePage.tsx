@@ -1,27 +1,59 @@
-import { UserMenu } from '@/features/auth'
-import { TopBar } from '@/shared/components'
+import { observer } from 'mobx-react-lite'
+import { useCallback, useState } from 'react'
 
-import { ApiStatus } from '../components/ApiStatus'
+import { useAuthStore } from '@/features/auth'
+
+import { ClosingCall } from '../components/ClosingCall'
+import { DemoDialog } from '../components/DemoDialog'
+import { DiagramSection } from '../components/DiagramSection'
+import { FeatureGrid } from '../components/FeatureGrid'
 import { HomeHero } from '../components/HomeHero'
+import { LandingFooter } from '../components/LandingFooter'
+import { LandingHeader } from '../components/LandingHeader'
+import { StackStrip } from '../components/StackStrip'
+import { StepsSection } from '../components/StepsSection'
+import { landingPaths } from '../services/landingContent'
 
-import { Content, Page } from './HomePage.styles'
+import { Page } from './HomePage.styles'
 
-const demoBoardPath = '/board/demo'
+export const HomePage = observer(() => {
+  const authStore = useAuthStore()
 
-export const HomePage = () => {
-  const renderTopBar = () => <TopBar title="Mirro" subtitle="Collaborative whiteboard" actions={<UserMenu showBoardsLink />} />
+  const [isDemoOpen, setIsDemoOpen] = useState(false)
 
-  const renderContent = () => (
-    <Content>
-      <HomeHero boardPath={demoBoardPath} />
-      <ApiStatus />
-    </Content>
+  const { isSignedIn } = authStore
+
+  const startPath = isSignedIn ? landingPaths.boards : landingPaths.register
+
+  const openDemo = useCallback(() => setIsDemoOpen(true), [])
+
+  const closeDemo = useCallback(() => setIsDemoOpen(false), [])
+
+  const renderSections = () => (
+    <main>
+      <HomeHero startPath={startPath} onWatchDemo={openDemo} />
+      <FeatureGrid />
+      <StepsSection />
+      <DiagramSection />
+      <StackStrip />
+      <ClosingCall startPath={startPath} onWatchDemo={openDemo} />
+    </main>
   )
+
+  const renderDemoDialog = () => {
+    if (!isDemoOpen) {
+      return null
+    }
+
+    return <DemoDialog startPath={startPath} onClose={closeDemo} />
+  }
 
   return (
     <Page>
-      {renderTopBar()}
-      {renderContent()}
+      <LandingHeader isSignedIn={isSignedIn} />
+      {renderSections()}
+      <LandingFooter isSignedIn={isSignedIn} />
+      {renderDemoDialog()}
     </Page>
   )
-}
+})

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 export const Page = styled.div`
@@ -26,6 +27,18 @@ export const Notice = styled.div`
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: ${({ theme }) => theme.fontWeights.medium};
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.md};
+`
+
+export const NoticeLink = styled(Link)`
+  padding: ${({ theme }) => theme.space.xs} ${({ theme }) => theme.space.md};
+  background: ${({ theme }) => theme.colors.accent};
+  color: ${({ theme }) => theme.colors.ink};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  text-decoration: none;
 `
 
 export const StatusPage = styled.main`

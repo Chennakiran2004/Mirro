@@ -13,7 +13,7 @@ src/
 
 | Feature | Covers |
 | --- | --- |
-| `home` | Landing page and system status |
+| `home` | The landing page |
 | `auth` | Sign in, registration, the signed-in user |
 | `boards` | Board list, creation, sharing |
 | `canvas` | The board itself: stage, objects, tools, session, presence |
