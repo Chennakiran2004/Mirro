@@ -12,20 +12,48 @@ export type MailMessage = {
 
 export type MailResult = { sent: true } | { sent: false; reason: 'not_configured' | 'rejected' }
 
-export type MailProvider = 'gmail' | 'resend' | 'none'
+export type MailProvider = 'script' | 'gmail' | 'resend' | 'none'
 
-type MailSettings = Pick<typeof env, 'GMAIL_USER' | 'GMAIL_APP_PASSWORD' | 'RESEND_API_KEY'>
+type MailSettings = Pick<
+  typeof env,
+  'MAIL_SCRIPT_URL' | 'MAIL_SCRIPT_KEY' | 'GMAIL_USER' | 'GMAIL_APP_PASSWORD' | 'RESEND_API_KEY'
+>
 
 const resendEndpoint = 'https://api.resend.com/emails'
 
 const timeoutMs = 8000
 
+const scriptTimeoutMs = 20000
+
 export const pickProvider = (settings: MailSettings): MailProvider => {
+  if (settings.MAIL_SCRIPT_URL !== '' && settings.MAIL_SCRIPT_KEY !== '') {
+    return 'script'
+  }
+
   if (settings.GMAIL_USER !== '' && settings.GMAIL_APP_PASSWORD !== '') {
     return 'gmail'
   }
 
   return settings.RESEND_API_KEY !== '' ? 'resend' : 'none'
+}
+
+export const parseScriptReply = (text: string): { ok: boolean; error?: string } => {
+  try {
+    const parsed = JSON.parse(text) as { ok?: unknown; error?: unknown }
+
+    return {
+      ok: parsed.ok === true,
+      error: typeof parsed.error === 'string' ? parsed.error : undefined,
+    }
+  } catch {
+    return { ok: false }
+  }
+}
+
+const senders: Record<Exclude<MailProvider, 'none'>, (message: MailMessage) => Promise<void>> = {
+  script: (message) => sendWithScript(message),
+  gmail: (message) => sendWithGmail(message),
+  resend: (message) => sendWithResend(message),
 }
 
 const sendWithGmail = async (message: MailMessage) => {
@@ -39,6 +67,24 @@ const sendWithGmail = async (message: MailMessage) => {
   })
 
   await transport.sendMail({ from: `Mirro <${env.GMAIL_USER}>`, ...message })
+}
+
+const sendWithScript = async (message: MailMessage) => {
+  const response = await fetch(env.MAIL_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ key: env.MAIL_SCRIPT_KEY, ...message }),
+    redirect: 'follow',
+    signal: AbortSignal.timeout(scriptTimeoutMs),
+  })
+  const text = await response.text()
+  const result = parseScriptReply(text)
+
+  if (!response.ok || !result.ok) {
+    throw new Error(
+      `Mail script answered ${response.status}: ${result.error ?? text.slice(0, 200)}`,
+    )
+  }
 }
 
 const sendWithResend = async (message: MailMessage) => {
@@ -70,7 +116,7 @@ export const mailer = {
     }
 
     try {
-      await (provider === 'gmail' ? sendWithGmail(message) : sendWithResend(message))
+      await senders[provider](message)
 
       return { sent: true }
     } catch (error) {

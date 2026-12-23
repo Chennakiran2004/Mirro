@@ -5,6 +5,7 @@ import { guestCleanup } from './modules/auth/auth.cleanup'
 import { ensureDemoBoard, seedDemoBoard } from './realtime/demoBoard'
 import { boardPersistence } from './realtime/persistence'
 import { getRealtimeServer } from './realtime/server'
+import { attachRealtimeProxy } from './realtime/upgradeProxy'
 import { connectRedis, redis } from './shared/cache/redis'
 import { prisma } from './shared/db/prisma'
 import { logger } from './shared/logger/logger'
@@ -26,6 +27,8 @@ const start = async () => {
   const api = createApp().listen(env.PORT, () => {
     logger.info(`API listening on http://localhost:${env.PORT}`)
   })
+
+  attachRealtimeProxy(api)
 
   const shutdown = async (signal: string) => {
     logger.info(`${signal} received, shutting down`)

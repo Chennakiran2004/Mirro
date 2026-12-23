@@ -17,6 +17,8 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    volumes:
+      - mirro-redis:/data
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
@@ -41,7 +43,17 @@ services:
       DEMO_BOARD_ID: demo
       AI_SERVICE_URL: http://ai:8000
       AI_INTERNAL_KEY: ${AI_INTERNAL_KEY}
-      CORS_ORIGIN: https://${DOMAIN}
+      CORS_ORIGIN: https://${DOMAIN}${EXTRA_ORIGINS:-}
+      APP_URL: ${APP_URL:-https://${DOMAIN}}
+      UPLOADS_DIR: /data/uploads
+      MAIL_SCRIPT_URL: ${MAIL_SCRIPT_URL:-}
+      MAIL_SCRIPT_KEY: ${MAIL_SCRIPT_KEY:-}
+      GMAIL_USER: ${GMAIL_USER:-}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-Mirro <onboarding@resend.dev>}
+    volumes:
+      - mirro-uploads:/data/uploads
 
   ai:
     build: ./ai
@@ -75,5 +87,7 @@ services:
 
 volumes:
   mirro-postgres:
+  mirro-uploads:
+  mirro-redis:
   mirro-caddy-data:
   mirro-caddy-config:

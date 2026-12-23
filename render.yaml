@@ -1,0 +1,68 @@
+services:
+  - type: web
+    name: mirro-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: REALTIME_PORT
+        value: '1234'
+      - key: IMAGE_STORAGE
+        value: database
+      - key: AI_REQUEST_TIMEOUT_MS
+        value: '150000'
+      - key: DEMO_BOARD_ID
+        value: demo
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AI_INTERNAL_KEY
+        generateValue: true
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: mirro-redis
+          property: connectionString
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: MAIL_SCRIPT_URL
+        sync: false
+      - key: MAIL_SCRIPT_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+
+  - type: web
+    name: mirro-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./ai/Dockerfile
+    dockerContext: ./ai
+    healthCheckPath: /health
+    envVars:
+      - key: AI_PROVIDER
+        value: mock
+      - key: AI_INTERNAL_KEY
+        fromService:
+          type: web
+          name: mirro-backend
+          envVarKey: AI_INTERNAL_KEY
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_CHAT_MODEL
+        sync: false
+
+  - type: keyvalue
+    name: mirro-redis
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []

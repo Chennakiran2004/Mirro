@@ -127,7 +127,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Email invites are optional. To turn them on, set `GMAIL_USER` and `GMAIL_APP_PASSWORD` (a Google app password, not your normal password) in `backend/.env`, or set `RESEND_API_KEY` if you have a verified domain at resend.com. Without a key, the share dialog shows a link to send yourself.
+Email invites are optional. To turn them on, set `GMAIL_USER` and `GMAIL_APP_PASSWORD` (a Google app password, not your normal password) in `backend/.env`, or set `RESEND_API_KEY` if you have a verified domain at resend.com. On hosts that block mail ports, use the Google script in `docs/mail-relay.gs` with `MAIL_SCRIPT_URL` and `MAIL_SCRIPT_KEY`; `DEPLOY.md` has the steps. Without a key, the share dialog shows a link to send yourself.
 
 Start the AI service in a second terminal. It uses a free mock provider until you set an OpenAI key in `ai/.env`:
 

@@ -4,7 +4,6 @@ import { env } from '../../config/env'
 
 import { clusterResultSchema, diagramResultSchema, summaryResultSchema } from './ai.schema'
 
-const requestTimeoutMs = 60000
 
 export class AiServiceError extends Error {
   readonly isRetryable: boolean
@@ -24,9 +23,12 @@ const readFailure = async (response: Response) => {
 
   try {
     const body: unknown = JSON.parse(text)
-    const detail = typeof body === 'object' && body !== null ? (body as { detail?: unknown }).detail : undefined
+    const detail =
+      typeof body === 'object' && body !== null ? (body as { detail?: unknown }).detail : undefined
 
-    return typeof detail === 'string' ? `AI service error: ${detail}` : `AI service error ${response.status}`
+    return typeof detail === 'string'
+      ? `AI service error: ${detail}`
+      : `AI service error ${response.status}`
   } catch {
     return wrongServiceMessage
   }
@@ -40,7 +42,7 @@ const post = async <T>(path: string, body: unknown, schema: ZodType<T>): Promise
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-internal-key': env.AI_INTERNAL_KEY },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(requestTimeoutMs),
+      signal: AbortSignal.timeout(env.AI_REQUEST_TIMEOUT_MS),
     })
   } catch {
     throw new AiServiceError('The AI service cannot be reached', true)

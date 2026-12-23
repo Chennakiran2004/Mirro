@@ -59,8 +59,21 @@ model Board {
   versions   BoardVersion[]
   threads    CommentThread[]
   aiJobs     AIJob[]
+  images     BoardImage[]
 
   @@index([ownerId])
+}
+
+model BoardImage {
+  id        String   @id @default(cuid())
+  boardId   String
+  fileName  String
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, fileName])
 }
 
 model BoardMember {
