@@ -23,6 +23,7 @@ A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.m
 - A wireframe kit of twelve pieces, from buttons and inputs to browser and phone frames
 - Mind maps built from the keyboard, with branches that move together
 - Voting rounds and a shared countdown timer for workshops
+- Sharing by invite: the owner approves each editor, others can request access, and a link can allow view-only access
 - Board templates for a retrospective, a brainstorm and a kanban board
 - Export the whole board as a PNG image
 

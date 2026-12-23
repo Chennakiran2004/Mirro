@@ -4,12 +4,14 @@ import { getErrorMessage } from '@/shared/lib/apiClient'
 import type { BoardRole } from '@/shared/types/boardRole'
 
 import { boardsService } from '../services/boardsService'
-import type { BoardMember, ShareLink } from '../services/boardsService'
+import type { AccessRequest, BoardMember, ShareLink } from '../services/boardsService'
 
 export class ShareStore {
   members: BoardMember[] = []
 
   links: ShareLink[] = []
+
+  requests: AccessRequest[] = []
 
   isLoading = false
 
@@ -27,14 +29,16 @@ export class ShareStore {
     this.isLoading = true
 
     await this.run(async () => {
-      const [members, links] = await Promise.all([
+      const [members, links, requests] = await Promise.all([
         boardsService.listMembers(this.boardId),
         boardsService.listShareLinks(this.boardId),
+        boardsService.listRequests(this.boardId),
       ])
 
       runInAction(() => {
         this.members = members
         this.links = links
+        this.requests = requests
       })
     })
 
@@ -58,7 +62,9 @@ export class ShareStore {
       await boardsService.updateMember(this.boardId, userId, role)
 
       runInAction(() => {
-        this.members = this.members.map((member) => (member.id === userId ? { ...member, role } : member))
+        this.members = this.members.map((member) =>
+          member.id === userId ? { ...member, role } : member,
+        )
       })
     })
   }
@@ -73,22 +79,55 @@ export class ShareStore {
     })
   }
 
-  createLink(role: BoardRole) {
+  get viewLink() {
+    return this.links[0] ?? null
+  }
+
+  openLink() {
+    if (this.viewLink) {
+      return Promise.resolve(true)
+    }
+
     return this.run(async () => {
-      const link = await boardsService.createShareLink(this.boardId, role)
+      const link = await boardsService.createShareLink(this.boardId, 'VIEWER')
 
       runInAction(() => {
-        this.links = [link, ...this.links]
+        this.links = [link]
       })
     })
   }
 
-  removeLink(linkId: string) {
+  closeLink() {
     return this.run(async () => {
-      await boardsService.removeShareLink(this.boardId, linkId)
+      await Promise.all(
+        this.links.map((link) => boardsService.removeShareLink(this.boardId, link.id)),
+      )
 
       runInAction(() => {
-        this.links = this.links.filter((link) => link.id !== linkId)
+        this.links = []
+      })
+    })
+  }
+
+  approveRequest(userId: string, role: BoardRole) {
+    return this.run(async () => {
+      await boardsService.approveRequest(this.boardId, userId, role)
+
+      const members = await boardsService.listMembers(this.boardId)
+
+      runInAction(() => {
+        this.members = members
+        this.requests = this.requests.filter((request) => request.user.id !== userId)
+      })
+    })
+  }
+
+  declineRequest(userId: string) {
+    return this.run(async () => {
+      await boardsService.declineRequest(this.boardId, userId)
+
+      runInAction(() => {
+        this.requests = this.requests.filter((request) => request.user.id !== userId)
       })
     })
   }

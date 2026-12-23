@@ -8,7 +8,10 @@ const systemContext = { userId: null, role: 'OWNER' } as const
 
 export const boardWriter = {
   async transact<T>(boardId: string, work: (doc: Y.Doc) => T): Promise<T> {
-    const connection = await getRealtimeServer().hocuspocus.openDirectConnection(boardId, systemContext)
+    const connection = await getRealtimeServer().hocuspocus.openDirectConnection(
+      boardId,
+      systemContext,
+    )
 
     try {
       let result: T | undefined
@@ -21,6 +24,22 @@ export const boardWriter = {
     } finally {
       await connection.disconnect()
     }
+  },
+
+  disconnectUser(boardId: string, userId: string) {
+    getRealtimeServer()
+      .hocuspocus.documents.get(boardId)
+      ?.getConnections()
+      .filter((connection) => connection.context.userId === userId)
+      .forEach((connection) => connection.close())
+  },
+
+  disconnectVisitors(boardId: string) {
+    getRealtimeServer()
+      .hocuspocus.documents.get(boardId)
+      ?.getConnections()
+      .filter((connection) => connection.context.role === 'VIEWER')
+      .forEach((connection) => connection.close())
   },
 
   notify(boardId: string, event: string) {

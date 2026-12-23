@@ -23,7 +23,7 @@ import { ToolRail } from '../components/ToolRail'
 import { ZoomControl } from '../components/ZoomControl'
 import { useBoardSession } from '../providers/BoardSessionProvider'
 
-import { Notice, NoticeLink, Page, Workspace } from './BoardPage.styles'
+import { Notice, NoticeButton, NoticeLink, Page, RequestBadge, Workspace } from './BoardPage.styles'
 
 const commentsChangedEvent = 'comments:changed'
 
@@ -31,7 +31,19 @@ const aiJobsChangedEvent = 'ai:jobs:changed'
 
 const boardRenamedEvent = 'board:renamed'
 
-export const BoardPage = observer(() => {
+const accessChangedEvent = 'access:changed'
+
+const requestsChangedEvent = 'access:requests:changed'
+
+type EditRequest = 'unknown' | 'none' | 'pending'
+
+type BoardPageProps = {
+  onAccessChanged: () => void
+}
+
+export const BoardPage = observer((props: BoardPageProps) => {
+  const { onAccessChanged } = props
+
   const session = useBoardSession()
 
   const authStore = useAuthStore()
@@ -39,6 +51,8 @@ export const BoardPage = observer(() => {
   const location = useLocation()
 
   const [isShareOpen, setIsShareOpen] = useState(false)
+  const [requestCount, setRequestCount] = useState(0)
+  const [editRequest, setEditRequest] = useState<EditRequest>('unknown')
 
   const { ui } = session
 
@@ -77,6 +91,69 @@ export const BoardPage = observer(() => {
     [session],
   )
 
+  const canManageAccess = session.isOwner && authStore.isSignedIn
+  const canAskToEdit = !session.canEdit && authStore.isSignedIn
+
+  useEffect(() => {
+    if (!canManageAccess) {
+      return
+    }
+
+    const loadCount = () => {
+      boardsService
+        .countRequests(session.boardId)
+        .then(setRequestCount)
+        .catch(() => undefined)
+    }
+
+    loadCount()
+
+    return session.onServerEvent((event) => {
+      if (event === requestsChangedEvent) {
+        loadCount()
+      }
+    })
+  }, [session, canManageAccess])
+
+  useEffect(() => {
+    if (!canAskToEdit) {
+      return
+    }
+
+    boardsService
+      .fetchOwnRequest(session.boardId)
+      .then(setEditRequest)
+      .catch(() => setEditRequest('none'))
+  }, [session, canAskToEdit])
+
+  useEffect(
+    () =>
+      session.onServerEvent((event) => {
+        if (event === accessChangedEvent) {
+          onAccessChanged()
+        }
+      }),
+    [session, onAccessChanged],
+  )
+
+  const handleAskToEdit = () => {
+    boardsService
+      .requestAccess(session.boardId, '')
+      .then(() => setEditRequest('pending'))
+      .catch(() => session.ui.showNotice('The request could not be sent. Try again.'))
+  }
+
+  const handleShareClosed = () => {
+    setIsShareOpen(false)
+
+    if (canManageAccess) {
+      boardsService
+        .countRequests(session.boardId)
+        .then(setRequestCount)
+        .catch(() => undefined)
+    }
+  }
+
   const handleRename = (name: string) => {
     const previousName = session.boardName
 
@@ -110,7 +187,15 @@ export const BoardPage = observer(() => {
       return null
     }
 
-    return <Button onClick={() => setIsShareOpen(true)}>Share</Button>
+    return (
+      <Button
+        aria-label={requestCount > 0 ? `Share, ${requestCount} access requests` : 'Share'}
+        onClick={() => setIsShareOpen(true)}
+      >
+        Share
+        {requestCount > 0 ? <RequestBadge>{requestCount}</RequestBadge> : null}
+      </Button>
+    )
   }
 
   const renderActions = () => (
@@ -137,6 +222,22 @@ export const BoardPage = observer(() => {
     </Notice>
   )
 
+  const renderEditRequest = () => {
+    if (editRequest === 'pending') {
+      return <span>Edit request sent</span>
+    }
+
+    if (editRequest === 'unknown') {
+      return null
+    }
+
+    return (
+      <NoticeButton type="button" onClick={handleAskToEdit}>
+        Ask to edit
+      </NoticeButton>
+    )
+  }
+
   const renderNotice = () => {
     if (session.isOwner && authStore.isGuest) {
       return renderGuestNotice()
@@ -150,15 +251,18 @@ export const BoardPage = observer(() => {
       return (
         <Notice role="status">
           You are watching this board live.
-          <NoticeLink to="/register" state={{ from: `${location.pathname}${location.search}` }}>
-            Sign up to edit
+          <NoticeLink to="/login" state={{ from: `${location.pathname}${location.search}` }}>
+            Sign in to ask for edit access
           </NoticeLink>
         </Notice>
       )
     }
 
     return (
-      <Notice role="status">{roleLabels[session.role]} access: you can look but not edit</Notice>
+      <Notice role="status">
+        {roleLabels[session.role]} access: you can look, but not change anything.
+        {renderEditRequest()}
+      </Notice>
     )
   }
 
@@ -216,7 +320,7 @@ export const BoardPage = observer(() => {
       )
     }
 
-    return <ShareDialog boardId={session.boardId} onClose={() => setIsShareOpen(false)} />
+    return <ShareDialog boardId={session.boardId} onClose={handleShareClosed} />
   }
 
   return (

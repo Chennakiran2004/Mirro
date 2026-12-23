@@ -1,10 +1,10 @@
 import { observer } from 'mobx-react-lite'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTheme } from 'styled-components'
 
 import { useAuthStore } from '@/features/auth'
-import { boardsService } from '@/features/boards'
+import { RequestAccess, boardsService } from '@/features/boards'
 import type { BoardAccess } from '@/features/boards'
 import { TopBar } from '@/shared/components'
 import { getErrorStatus } from '@/shared/lib/apiClient'
@@ -83,6 +83,23 @@ export const BoardRoute = observer(() => {
     }
   }, [boardId, shareToken, authStatus, userId])
 
+  const refreshAccess = useCallback(() => {
+    if (!boardId) {
+      return
+    }
+
+    boardsService
+      .fetchAccess(boardId)
+      .then((access) => setState({ status: 'ready', access }))
+      .catch((error: unknown) => {
+        const status = getErrorStatus(error)
+
+        if (status === 401 || status === 403 || status === 404) {
+          setState({ status: 'denied' })
+        }
+      })
+  }, [boardId])
+
   if (!boardId) {
     return <Navigate to="/" replace />
   }
@@ -122,7 +139,7 @@ export const BoardRoute = observer(() => {
       >
         <BoardShortcutsProvider>
           <InitialPanel panel={requestedPanel} />
-          <BoardPage />
+          <BoardPage onAccessChanged={refreshAccess} />
         </BoardShortcutsProvider>
       </BoardSessionProvider>
     )
@@ -133,9 +150,18 @@ export const BoardRoute = observer(() => {
   }
 
   if (state.status === 'denied') {
-    return renderStatus(
-      'You do not have access to this board',
-      'Ask the owner to invite you or send a share link.',
+    return (
+      <Page>
+        <TopBar title="Mirro" />
+        <StatusPage>
+          <RequestAccess
+            boardId={boardId}
+            canRequest={authStore.isSignedIn}
+            returnPath={`/board/${boardId}`}
+            onGranted={refreshAccess}
+          />
+        </StatusPage>
+      </Page>
     )
   }
 

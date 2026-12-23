@@ -24,7 +24,7 @@ const resolveMemberRole = async (boardId: string, ownerId: string, userId?: stri
   return membership?.role ?? null
 }
 
-const resolveLinkRole = async (boardId: string, hasAccount: boolean, shareToken?: string) => {
+const resolveLinkRole = async (boardId: string, shareToken?: string) => {
   if (!shareToken) {
     return null
   }
@@ -41,7 +41,7 @@ const resolveLinkRole = async (boardId: string, hasAccount: boolean, shareToken?
     return null
   }
 
-  return hasAccount ? link.role : BoardRole.VIEWER
+  return BoardRole.VIEWER
 }
 
 const resolveDemoRole = (boardId: string, hasAccount: boolean) => {
@@ -64,7 +64,7 @@ export const accessService = {
 
     const [memberRole, linkRole] = await Promise.all([
       resolveMemberRole(board.id, board.ownerId, request.userId),
-      resolveLinkRole(board.id, hasAccount, request.shareToken),
+      resolveLinkRole(board.id, request.shareToken),
     ])
 
     const demoRole = resolveDemoRole(board.id, hasAccount)

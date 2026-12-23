@@ -41,6 +41,29 @@ export const NoticeLink = styled(Link)`
   text-decoration: none;
 `
 
+export const NoticeButton = styled.button`
+  padding: ${({ theme }) => theme.space.xs} ${({ theme }) => theme.space.md};
+  background: ${({ theme }) => theme.colors.accent};
+  color: ${({ theme }) => theme.colors.ink};
+  border: none;
+  border-radius: ${({ theme }) => theme.radii.sm};
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  cursor: pointer;
+`
+
+export const RequestBadge = styled.span`
+  min-width: 20px;
+  padding: 0 6px;
+  background: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.onInk};
+  border-radius: ${({ theme }) => theme.radii.pill};
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  line-height: 20px;
+  text-align: center;
+`
+
 export const StatusPage = styled.main`
   flex: 1;
   display: flex;

@@ -18,7 +18,7 @@ export const accessRepository = {
   findShareLink(boardId: string, token: string) {
     return prisma.shareLink.findFirst({
       where: { boardId, token },
-      select: { role: true, expiresAt: true },
+      select: { expiresAt: true },
     })
   },
 }

@@ -100,3 +100,86 @@ export const Hint = styled.p`
   font-size: ${({ theme }) => theme.fontSizes.sm};
   color: ${({ theme }) => theme.colors.muted};
 `
+
+export const RequestCard = styled.li`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.space.sm};
+  padding: ${({ theme }) => theme.space.md};
+  border: ${({ theme }) => theme.borders.ink};
+  border-radius: ${({ theme }) => theme.radii.md};
+`
+
+export const RequestHead = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.md};
+`
+
+export const RequestActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.space.sm};
+`
+
+export const RequestList = styled.ul`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.space.sm};
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`
+
+export const Count = styled.span`
+  margin-left: ${({ theme }) => theme.space.sm};
+  padding: 1px ${({ theme }) => theme.space.sm};
+  background: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.onInk};
+  border-radius: ${({ theme }) => theme.radii.pill};
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+`
+
+export const Choice = styled.label<{ $active: boolean }>`
+  display: flex;
+  align-items: flex-start;
+  gap: ${({ theme }) => theme.space.md};
+  padding: ${({ theme }) => theme.space.md};
+  border: ${({ theme }) => theme.borders.ink};
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: ${({ theme, $active }) => ($active ? '#FFE8DE' : theme.colors.paper)};
+  box-shadow: ${({ theme, $active }) => ($active ? theme.shadows.hard : 'none')};
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    accent-color: ${({ theme }) => theme.colors.ink};
+  }
+`
+
+export const ChoiceText = styled.span`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+`
+
+export const LinkRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.space.sm};
+`
+
+export const LinkField = styled.input`
+  flex: 1 1 240px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 ${({ theme }) => theme.space.md};
+  background: ${({ theme }) => theme.colors.surfaceHover};
+  color: ${({ theme }) => theme.colors.ink};
+  border: ${({ theme }) => theme.borders.ink};
+  border-radius: ${({ theme }) => theme.radii.md};
+  font-family: inherit;
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+`

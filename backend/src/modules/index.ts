@@ -1,5 +1,6 @@
 import { Router } from 'express'
 
+import { accessRequestsRoutes } from './accessRequests/accessRequests.routes'
 import { aiRoutes } from './ai/ai.routes'
 import { authRoutes } from './auth/auth.routes'
 import { boardsRoutes } from './boards/boards.routes'
@@ -15,6 +16,7 @@ export const apiRoutes = Router()
 apiRoutes.use('/health', healthRoutes)
 apiRoutes.use(authRoutes)
 apiRoutes.use(boardsRoutes)
+apiRoutes.use(accessRequestsRoutes)
 apiRoutes.use(objectsRoutes)
 apiRoutes.use(historyRoutes)
 apiRoutes.use(imagesRoutes)

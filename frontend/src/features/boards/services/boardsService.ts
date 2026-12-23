@@ -32,6 +32,14 @@ export type ShareLink = {
   expiresAt: string | null
 }
 
+export type AccessRequest = {
+  user: Omit<BoardMember, 'role'>
+  message: string
+  createdAt: number
+}
+
+export type RequestStatus = 'pending' | 'none'
+
 export const boardsService = {
   async list() {
     const response = await apiClient.get<{ boards: BoardSummary[] }>('/boards')
@@ -105,5 +113,41 @@ export const boardsService = {
 
   async removeShareLink(boardId: string, linkId: string) {
     await apiClient.delete(`/boards/${boardId}/share-links/${linkId}`)
+  },
+
+  async requestAccess(boardId: string, message: string) {
+    await apiClient.post(`/boards/${boardId}/access-requests`, { message })
+  },
+
+  async fetchOwnRequest(boardId: string) {
+    const response = await apiClient.get<{ status: RequestStatus }>(
+      `/boards/${boardId}/access-requests/mine`,
+    )
+
+    return response.data.status
+  },
+
+  async listRequests(boardId: string) {
+    const response = await apiClient.get<{ requests: AccessRequest[] }>(
+      `/boards/${boardId}/access-requests`,
+    )
+
+    return response.data.requests
+  },
+
+  async countRequests(boardId: string) {
+    const response = await apiClient.get<{ count: number }>(
+      `/boards/${boardId}/access-requests/count`,
+    )
+
+    return response.data.count
+  },
+
+  async approveRequest(boardId: string, userId: string, role: BoardRole) {
+    await apiClient.post(`/boards/${boardId}/access-requests/${userId}/approve`, { role })
+  },
+
+  async declineRequest(boardId: string, userId: string) {
+    await apiClient.delete(`/boards/${boardId}/access-requests/${userId}`)
   },
 }

@@ -6,16 +6,25 @@ import { Avatar, Button, Dialog, TextField } from '@/shared/components'
 import { assignableRoles, roleLabels } from '@/shared/types/boardRole'
 import type { BoardRole } from '@/shared/types/boardRole'
 
-import type { BoardMember, ShareLink } from '../../services/boardsService'
+import type { AccessRequest, BoardMember } from '../../services/boardsService'
 import { ShareStore } from '../../store/ShareStore'
 
 import {
+  Choice,
+  ChoiceText,
+  Count,
   ErrorText,
   Grow,
   Hint,
   InviteForm,
+  LinkField,
+  LinkRow,
   List,
   Primary,
+  RequestActions,
+  RequestCard,
+  RequestHead,
+  RequestList,
   RoleSelect,
   Row,
   RowText,
@@ -39,12 +48,13 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
   const [store] = useState(() => new ShareStore(boardId))
   const [email, setEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<BoardRole>('EDITOR')
-  const [linkRole, setLinkRole] = useState<BoardRole>('VIEWER')
-  const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null)
+  const [isCopied, setIsCopied] = useState(false)
 
   useEffect(() => {
     void store.load()
   }, [store])
+
+  const { viewLink } = store
 
   const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
     setEmail(event.target.value)
@@ -60,10 +70,14 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
     }
   }
 
-  const handleCopy = async (link: ShareLink) => {
-    await navigator.clipboard.writeText(buildLinkUrl(boardId, link.token))
+  const handleCopy = async () => {
+    if (!viewLink) {
+      return
+    }
 
-    setCopiedLinkId(link.id)
+    await navigator.clipboard.writeText(buildLinkUrl(boardId, viewLink.token))
+
+    setIsCopied(true)
   }
 
   const renderRoleOptions = () =>
@@ -73,28 +87,75 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
       </option>
     ))
 
-  const renderInviteForm = () => (
-    <InviteForm onSubmit={handleInvite}>
-      <Grow>
-        <TextField
-          label="Invite by email"
-          type="email"
-          value={email}
-          onChange={handleEmailChange}
-          placeholder="teammate@example.com"
-          required
-        />
-      </Grow>
-      <RoleSelect
-        aria-label="Role for the invited member"
-        value={inviteRole}
-        onChange={(event) => setInviteRole(event.target.value as BoardRole)}
-      >
-        {renderRoleOptions()}
-      </RoleSelect>
-      <Button type="submit">Invite</Button>
-    </InviteForm>
+  const renderInvite = () => (
+    <Section>
+      <SectionTitle>Invite people</SectionTitle>
+      <InviteForm onSubmit={handleInvite}>
+        <Grow>
+          <TextField
+            label="Email"
+            type="email"
+            value={email}
+            onChange={handleEmailChange}
+            placeholder="teammate@example.com"
+            required
+          />
+        </Grow>
+        <RoleSelect
+          aria-label="Role for the invited person"
+          value={inviteRole}
+          onChange={(event) => setInviteRole(event.target.value as BoardRole)}
+        >
+          {renderRoleOptions()}
+        </RoleSelect>
+        <Button type="submit">Invite</Button>
+      </InviteForm>
+      <Hint>Only people you invite or approve can edit. They need a Mirro account.</Hint>
+    </Section>
   )
+
+  const renderRequest = (request: AccessRequest) => (
+    <RequestCard key={request.user.id}>
+      <RequestHead>
+        <Avatar name={request.user.name} color={request.user.cursorColor} />
+        <RowText>
+          <Primary>{request.user.name}</Primary>
+          <Secondary>{request.user.email}</Secondary>
+        </RowText>
+      </RequestHead>
+      {request.message ? <Hint>{request.message}</Hint> : null}
+      <RequestActions>
+        <Button onClick={() => void store.approveRequest(request.user.id, 'EDITOR')}>
+          Allow editing
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => void store.approveRequest(request.user.id, 'VIEWER')}
+        >
+          Allow viewing
+        </Button>
+        <TextButton type="button" onClick={() => void store.declineRequest(request.user.id)}>
+          Decline
+        </TextButton>
+      </RequestActions>
+    </RequestCard>
+  )
+
+  const renderRequests = () => {
+    if (store.requests.length === 0) {
+      return null
+    }
+
+    return (
+      <Section>
+        <SectionTitle>
+          Access requests
+          <Count>{store.requests.length}</Count>
+        </SectionTitle>
+        <RequestList>{store.requests.map(renderRequest)}</RequestList>
+      </Section>
+    )
+  }
 
   const renderMemberControls = (member: BoardMember) => {
     if (member.role === 'OWNER') {
@@ -130,45 +191,54 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
 
   const renderMembers = () => (
     <Section>
-      <SectionTitle>Members</SectionTitle>
-      {renderInviteForm()}
-      <Hint>Members need a Mirro account before they can be invited.</Hint>
+      <SectionTitle>People with access</SectionTitle>
       <List>{store.members.map(renderMember)}</List>
     </Section>
   )
 
-  const renderLink = (link: ShareLink) => (
-    <Row key={link.id}>
-      <RowText>
-        <Primary>{roleLabels[link.role]} link</Primary>
-        <Secondary>{buildLinkUrl(boardId, link.token)}</Secondary>
-      </RowText>
-      <TextButton type="button" onClick={() => void handleCopy(link)}>
-        {copiedLinkId === link.id ? 'Copied' : 'Copy'}
-      </TextButton>
-      <TextButton type="button" onClick={() => void store.removeLink(link.id)}>
-        Revoke
-      </TextButton>
-    </Row>
-  )
+  const renderLinkRow = () => {
+    if (!viewLink) {
+      return null
+    }
 
-  const renderLinks = () => (
-    <Section>
-      <SectionTitle>Share links</SectionTitle>
-      <InviteForm as="div">
-        <RoleSelect
-          aria-label="Role granted by the link"
-          value={linkRole}
-          onChange={(event) => setLinkRole(event.target.value as BoardRole)}
-        >
-          {renderRoleOptions()}
-        </RoleSelect>
-        <Button variant="outline" onClick={() => void store.createLink(linkRole)}>
-          Create link
+    return (
+      <LinkRow>
+        <LinkField aria-label="Board link" readOnly value={buildLinkUrl(boardId, viewLink.token)} />
+        <Button variant="outline" onClick={() => void handleCopy()}>
+          {isCopied ? 'Copied' : 'Copy link'}
         </Button>
-      </InviteForm>
-      <Hint>Anyone with a link can view. Editing or commenting through a link needs a signed-in account.</Hint>
-      <List>{store.links.map(renderLink)}</List>
+      </LinkRow>
+    )
+  }
+
+  const renderLink = () => (
+    <Section>
+      <SectionTitle>The link</SectionTitle>
+      <Choice $active={!viewLink}>
+        <input
+          type="radio"
+          name="link-access"
+          checked={!viewLink}
+          onChange={() => void store.closeLink()}
+        />
+        <ChoiceText>
+          <Primary>Only people I invite</Primary>
+          <Hint>Anyone else is blocked and can ask for access.</Hint>
+        </ChoiceText>
+      </Choice>
+      <Choice $active={Boolean(viewLink)}>
+        <input
+          type="radio"
+          name="link-access"
+          checked={Boolean(viewLink)}
+          onChange={() => void store.openLink()}
+        />
+        <ChoiceText>
+          <Primary>Anyone with the link can view</Primary>
+          <Hint>No sign-in needed to look. Editing still needs an invite.</Hint>
+        </ChoiceText>
+      </Choice>
+      {renderLinkRow()}
     </Section>
   )
 
@@ -183,8 +253,10 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
   return (
     <Dialog title="Share board" onClose={onClose}>
       {renderError()}
+      {renderInvite()}
+      {renderRequests()}
       {renderMembers()}
-      {renderLinks()}
+      {renderLink()}
     </Dialog>
   )
 })

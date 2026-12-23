@@ -1,3 +1,4 @@
+export { RequestAccess } from './components/RequestAccess'
 export { ShareDialog } from './components/ShareDialog'
 export { BoardsStoreProvider } from './providers/BoardsStoreProvider'
 export { BoardsPage } from './routes/BoardsPage'
