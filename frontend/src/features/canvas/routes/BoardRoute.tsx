@@ -18,6 +18,7 @@ import type { BoardPanel } from '../store/CanvasUiStore'
 import { BoardPage } from './BoardPage'
 import { Page, StatusPage, StatusText, StatusTitle } from './BoardPage.styles'
 import { InitialPanel } from './InitialPanel'
+import { InitialTemplate } from './InitialTemplate'
 
 type AccessState =
   | { status: 'loading' }
@@ -31,7 +32,7 @@ const panelNames: BoardPanel[] = ['history', 'comments', 'ai']
 export const BoardRoute = observer(() => {
   const { boardId } = useParams()
 
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const theme = useTheme()
 
@@ -41,6 +42,7 @@ export const BoardRoute = observer(() => {
 
   const shareToken = searchParams.get('share')
   const requestedPanel = panelNames.find((panel) => panel === searchParams.get('panel')) ?? null
+  const requestedTemplate = searchParams.get('template')
   const authStatus = authStore.status
   const userId = authStore.user?.id
 
@@ -100,6 +102,19 @@ export const BoardRoute = observer(() => {
       })
   }, [boardId])
 
+  const clearRequestedTemplate = useCallback(() => {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+
+        next.delete('template')
+
+        return next
+      },
+      { replace: true },
+    )
+  }, [setSearchParams])
+
   if (!boardId) {
     return <Navigate to="/" replace />
   }
@@ -139,6 +154,7 @@ export const BoardRoute = observer(() => {
       >
         <BoardShortcutsProvider>
           <InitialPanel panel={requestedPanel} />
+          <InitialTemplate templateId={requestedTemplate} onApplied={clearRequestedTemplate} />
           <BoardPage onAccessChanged={refreshAccess} />
         </BoardShortcutsProvider>
       </BoardSessionProvider>

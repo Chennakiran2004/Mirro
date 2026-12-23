@@ -5,12 +5,13 @@ import { Backdrop, CloseButton, Header, Panel, Title } from './Dialog.styles'
 
 type DialogProps = {
   title: string
+  size?: 'regular' | 'wide'
   onClose: () => void
   children: ReactNode
 }
 
 export const Dialog = (props: DialogProps) => {
-  const { title, onClose, children } = props
+  const { title, size = 'regular', onClose, children } = props
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -44,7 +45,7 @@ export const Dialog = (props: DialogProps) => {
 
   return (
     <Backdrop onMouseDown={handleBackdropClick}>
-      <Panel role="dialog" aria-modal="true" aria-label={title}>
+      <Panel $isWide={size === 'wide'} role="dialog" aria-modal="true" aria-label={title}>
         {renderHeader()}
         {children}
       </Panel>

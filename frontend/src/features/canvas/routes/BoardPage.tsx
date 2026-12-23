@@ -8,6 +8,7 @@ import { ShareDialog, boardsService } from '@/features/boards'
 import { CommentsPanel } from '@/features/comments'
 import { HistoryPanel } from '@/features/history'
 import { NotificationBell } from '@/features/notifications'
+import { TemplateGallery } from '@/features/templates'
 import { Button, TopBar } from '@/shared/components'
 import { roleLabels } from '@/shared/types/boardRole'
 
@@ -18,6 +19,7 @@ import { ConnectionBadge } from '../components/ConnectionBadge'
 import { HistoryControl } from '../components/HistoryControl'
 import { PanelToggle } from '../components/PanelToggle'
 import { PresenceList } from '../components/PresenceList'
+import { TemplatesButton } from '../components/TemplatesButton'
 import { StyleBar } from '../components/StyleBar'
 import { ToolRail } from '../components/ToolRail'
 import { ZoomControl } from '../components/ZoomControl'
@@ -174,6 +176,39 @@ export const BoardPage = observer((props: BoardPageProps) => {
     return <PanelToggle panel="ai" label="AI" />
   }
 
+  const renderTemplatesButton = () => {
+    if (!session.canEdit) {
+      return null
+    }
+
+    return <TemplatesButton />
+  }
+
+  const handleUseTemplate = (templateId: string) => {
+    ui.closeTemplateGallery()
+    session.applyTemplate(templateId)
+  }
+
+  const renderTemplateGallery = () => {
+    if (!ui.isTemplateGalleryOpen || !session.canEdit) {
+      return null
+    }
+
+    const selectedCount = ui.selectedIds.length
+
+    return (
+      <TemplateGallery
+        useLabel={session.objects.count === 0 ? 'Use this template' : 'Add to board'}
+        onUse={handleUseTemplate}
+        onClose={ui.closeTemplateGallery}
+        saveSource={{
+          label: selectedCount > 0 ? 'Save selection as template' : 'Save board as template',
+          capture: session.captureTemplate,
+        }}
+      />
+    )
+  }
+
   const renderHistoryControl = () => {
     if (!session.canEdit) {
       return null
@@ -203,6 +238,7 @@ export const BoardPage = observer((props: BoardPageProps) => {
       <ConnectionBadge />
       <PresenceList />
       {renderHistoryControl()}
+      {renderTemplatesButton()}
       {renderAiToggle()}
       <PanelToggle panel="comments" label="Comments" />
       <PanelToggle panel="history" label="History" />
@@ -340,6 +376,7 @@ export const BoardPage = observer((props: BoardPageProps) => {
         {renderPanel()}
       </Workspace>
       {renderShareDialog()}
+      {renderTemplateGallery()}
     </Page>
   )
 })

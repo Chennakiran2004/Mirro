@@ -16,6 +16,11 @@ const clampZoom = (value: number) => {
   return Math.round(clamped * 100) / 100
 }
 
+export type NoticeAction = {
+  label: string
+  run: () => void
+}
+
 export type BoardPanel = 'history' | 'comments' | 'ai'
 
 export class CanvasUiStore {
@@ -41,7 +46,11 @@ export class CanvasUiStore {
 
   isWirePickerOpen = false
 
+  isTemplateGalleryOpen = false
+
   notice: string | null = null
+
+  noticeAction: NoticeAction | null = null
 
   zoom = 1
 
@@ -137,12 +146,22 @@ export class CanvasUiStore {
     this.penMode = mode
   }
 
-  showNotice(message: string) {
+  openTemplateGallery() {
+    this.isTemplateGalleryOpen = true
+  }
+
+  closeTemplateGallery() {
+    this.isTemplateGalleryOpen = false
+  }
+
+  showNotice(message: string, action: NoticeAction | null = null) {
     this.notice = message
+    this.noticeAction = action
   }
 
   clearNotice() {
     this.notice = null
+    this.noticeAction = null
   }
 
   toggleShapePicker() {

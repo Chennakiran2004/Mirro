@@ -6,10 +6,10 @@ import { useNavigate } from 'react-router-dom'
 import { TopBar } from '@/shared/components'
 
 import { BoardCard } from '../components/BoardCard'
-import { CreateBoardForm } from '../components/CreateBoardForm'
+import { NewBoardPanel } from '../components/NewBoardPanel'
 import { useBoardsStore } from '../providers/BoardsStoreProvider'
 
-import { Content, ErrorText, Grid, Heading, Message, Page } from './BoardsPage.styles'
+import { Content, ErrorText, Grid, Heading, Message, Page, SectionTitle } from './BoardsPage.styles'
 
 type BoardsPageProps = {
   topBarActions: ReactNode
@@ -29,11 +29,13 @@ export const BoardsPage = observer((props: BoardsPageProps) => {
     void load()
   }, [load])
 
-  const handleCreate = async (name: string) => {
+  const handleCreate = async (name: string, templateId: string | null) => {
     const board = await boardsStore.create(name)
 
     if (board) {
-      navigate(`/board/${board.id}`)
+      const query = templateId ? `?template=${encodeURIComponent(templateId)}` : ''
+
+      navigate(`/board/${board.id}${query}`)
     }
 
     return board !== null
@@ -59,6 +61,8 @@ export const BoardsPage = observer((props: BoardsPageProps) => {
     return null
   }
 
+  const renderRecentHeading = () => <SectionTitle>Recent boards</SectionTitle>
+
   const renderBoards = () => (
     <Grid>
       {boards.map((board) => (
@@ -78,8 +82,9 @@ export const BoardsPage = observer((props: BoardsPageProps) => {
       <Content>
         <Heading>Your boards</Heading>
         {notice}
-        <CreateBoardForm isCreating={isCreating} onCreate={handleCreate} />
+        <NewBoardPanel isCreating={isCreating} onCreate={handleCreate} />
         {renderError()}
+        {renderRecentHeading()}
         {renderStatus()}
         {renderBoards()}
       </Content>

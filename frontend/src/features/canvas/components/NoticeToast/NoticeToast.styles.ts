@@ -29,3 +29,16 @@ export const CloseButton = styled.button`
   font-size: ${({ theme }) => theme.fontSizes.lg};
   cursor: pointer;
 `
+
+export const ActionButton = styled.button`
+  height: 28px;
+  padding: 0 ${({ theme }) => theme.space.md};
+  border: none;
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: ${({ theme }) => theme.colors.accent};
+  color: ${({ theme }) => theme.colors.onAccent};
+  font-family: inherit;
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  cursor: pointer;
+`

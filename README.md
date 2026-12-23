@@ -24,6 +24,7 @@ A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.m
 - Mind maps built from the keyboard, with branches that move together
 - Voting rounds and a shared countdown timer for workshops
 - Sharing by invite: the owner approves each editor, others can request access, and a link can allow view-only access
+- Template gallery: 14 ready-made layouts in five categories with search, start a board from a template, add one to free space on an existing board, and save your own
 - Board templates for a retrospective, a brainstorm and a kanban board
 - Export the whole board as a PNG image
 

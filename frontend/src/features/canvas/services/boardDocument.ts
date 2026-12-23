@@ -22,6 +22,7 @@ export const localOrigin = 'mirro-local'
 export type ObjectsMap = Y.Map<Y.Map<unknown>>
 
 export type NewObjectInput = {
+  id?: string
   type: ObjectType
   shape?: ShapeKind
   icon?: string
@@ -60,7 +61,7 @@ const buildObject = (input: NewObjectInput, userId: string): BoardObject => {
   const now = Date.now()
 
   return {
-    id: crypto.randomUUID(),
+    id: input.id ?? crypto.randomUUID(),
     type: input.type,
     shape: input.type === 'shape' ? (input.shape ?? 'rectangle') : undefined,
     icon: input.type === 'icon' ? (input.icon ?? defaultIconName) : undefined,

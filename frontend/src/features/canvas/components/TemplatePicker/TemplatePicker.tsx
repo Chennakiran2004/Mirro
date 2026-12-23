@@ -1,26 +1,37 @@
-import { boardTemplates } from '../../services/boardTemplates'
-import type { BoardTemplate, BoardTemplateId } from '../../services/boardTemplates'
+import { useMemo } from 'react'
 
-import { Card, Hint, Option, OptionName, OptionText, Options, Title } from './TemplatePicker.styles'
+import { TemplateCard, templateLibrary } from '@/features/templates'
+import type { TemplateEntry } from '@/features/templates'
+
+import { BrowseButton, Card, Header, Hint, Options, Title } from './TemplatePicker.styles'
 
 type TemplatePickerProps = {
-  onPick: (templateId: BoardTemplateId) => void
+  onPick: (templateId: string) => void
+  onBrowse: () => void
 }
 
 export const TemplatePicker = (props: TemplatePickerProps) => {
-  const { onPick } = props
+  const { onPick, onBrowse } = props
 
-  const renderOption = (template: BoardTemplate) => (
-    <Option key={template.id} type="button" onClick={() => onPick(template.id)}>
-      <OptionName>{template.name}</OptionName>
-      <OptionText>{template.description}</OptionText>
-    </Option>
+  const templates = useMemo(() => templateLibrary.featured(), [])
+
+  const renderOption = (template: TemplateEntry) => (
+    <TemplateCard key={template.id} template={template} isCompact onPick={onPick} />
+  )
+
+  const renderHeader = () => (
+    <Header>
+      <Title>Start with a template</Title>
+      <BrowseButton type="button" onClick={onBrowse}>
+        Browse all templates
+      </BrowseButton>
+    </Header>
   )
 
   return (
     <Card>
-      <Title>Start with a template</Title>
-      <Options>{boardTemplates.map(renderOption)}</Options>
+      {renderHeader()}
+      <Options>{templates.map(renderOption)}</Options>
       <Hint>Or pick a tool on the left, then click the board to add it.</Hint>
     </Card>
   )

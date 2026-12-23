@@ -11,12 +11,12 @@ export const Backdrop = styled.div`
   background: rgba(17, 17, 17, 0.45);
 `
 
-export const Panel = styled.div`
+export const Panel = styled.div<{ $isWide: boolean }>`
   display: flex;
   flex-direction: column;
   gap: ${({ theme }) => theme.space.lg};
   width: 100%;
-  max-width: 480px;
+  max-width: ${({ $isWide }) => ($isWide ? '940px' : '480px')};
   max-height: 90vh;
   overflow-y: auto;
   padding: ${({ theme }) => theme.space.xl};

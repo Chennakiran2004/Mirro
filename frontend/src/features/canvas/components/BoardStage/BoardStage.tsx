@@ -411,7 +411,7 @@ export const BoardStage = observer(() => {
       return <EmptyHint>This board is empty.</EmptyHint>
     }
 
-    return <TemplatePicker onPick={session.applyTemplate} />
+    return <TemplatePicker onPick={session.applyTemplate} onBrowse={ui.openTemplateGallery} />
   }
 
   const cell = theme.sizes.gridCell * ui.zoom

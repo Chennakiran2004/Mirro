@@ -40,3 +40,9 @@ export const ErrorText = styled.p`
   margin: 0;
   color: ${({ theme }) => theme.colors.danger};
 `
+
+export const SectionTitle = styled.h2`
+  margin: 0;
+  font-size: ${({ theme }) => theme.fontSizes.lg};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+`

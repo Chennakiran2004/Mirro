@@ -3,6 +3,7 @@ import { makeAutoObservable, reaction, runInAction } from 'mobx'
 import { IndexeddbPersistence } from 'y-indexeddb'
 import * as Y from 'yjs'
 
+import { templateLibrary } from '@/features/templates'
 import type { BoardObject, ObjectStyle, ObjectType } from '@/shared/types/boardObject'
 import { hasRole } from '@/shared/types/boardRole'
 import type { BoardRole } from '@/shared/types/boardRole'
@@ -15,8 +16,6 @@ import {
   removeBoardObjects,
 } from '../services/boardDocument'
 import type { NewObjectInput, ObjectChanges, ObjectPatch } from '../services/boardDocument'
-import { boardTemplates } from '../services/boardTemplates'
-import type { BoardTemplateId } from '../services/boardTemplates'
 import { rectContains, rectsIntersect, screenToWorld } from '../services/geometry'
 import {
   facilitationOrigin,
@@ -53,6 +52,12 @@ import {
   objectDefaults,
 } from '../services/objectDefaults'
 
+import {
+  captureTemplate,
+  findFreeOrigin,
+  instantiateTemplate,
+  templateSize,
+} from '../services/templateInstance'
 import { getWire, isContainerObject } from '../services/wireCatalog'
 
 import { BoardObjectsStore } from './BoardObjectsStore'
@@ -448,16 +453,39 @@ export class BoardSession {
     }
   }
 
-  applyTemplate(templateId: BoardTemplateId) {
-    const template = boardTemplates.find((candidate) => candidate.id === templateId)
+  applyTemplate(templateId: string) {
+    const template = templateLibrary.find(templateId)
 
     if (!this.canEdit || !template) {
       return
     }
 
-    createBoardObjects(this.doc, template.build(this.getViewportPoint(0.1, 0.18)), this.userId)
+    const size = templateSize(template.objects)
+    const wasEmpty = this.objects.count === 0
+    const origin = findFreeOrigin(this.objects.all(), this.getViewportPoint(0.1, 0.18))
+
+    const ids = createBoardObjects(
+      this.doc,
+      instantiateTemplate(template.objects, origin),
+      this.userId,
+    )
 
     this.undoManager.stopCapturing()
+    this.ui.setActiveTool('select')
+
+    if (wasEmpty) {
+      return
+    }
+
+    this.ui.select(ids.filter((id) => this.objects.get(id)?.type !== 'connector'))
+    this.ui.centerOn({ x: origin.x + size.w / 2, y: origin.y + size.h / 2 })
+    this.ui.showNotice(`${template.name} template added.`, { label: 'Undo', run: this.undo })
+  }
+
+  captureTemplate() {
+    const hasSelection = this.ui.selectedIds.length > 0
+
+    return captureTemplate(hasSelection ? this.snapshotSelection() : this.objects.all())
   }
 
   setBoardName(name: string) {
