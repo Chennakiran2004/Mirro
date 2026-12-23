@@ -23,5 +23,5 @@ export const RequireAuth = observer((props: RequireAuthProps) => {
     return null
   }
 
-  return authStore.isSignedIn ? <>{children}</> : renderRedirect()
+  return authStore.hasIdentity ? <>{children}</> : renderRedirect()
 })

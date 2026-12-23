@@ -13,10 +13,11 @@ import { Content, ErrorText, Grid, Heading, Message, Page } from './BoardsPage.s
 
 type BoardsPageProps = {
   topBarActions: ReactNode
+  notice?: ReactNode
 }
 
 export const BoardsPage = observer((props: BoardsPageProps) => {
-  const { topBarActions } = props
+  const { topBarActions, notice = null } = props
 
   const boardsStore = useBoardsStore()
 
@@ -76,6 +77,7 @@ export const BoardsPage = observer((props: BoardsPageProps) => {
       <TopBar title="Mirro" subtitle="Your boards" actions={topBarActions} />
       <Content>
         <Heading>Your boards</Heading>
+        {notice}
         <CreateBoardForm isCreating={isCreating} onCreate={handleCreate} />
         {renderError()}
         {renderStatus()}

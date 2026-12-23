@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import type { RouteObject } from 'react-router-dom'
 
-import { RequireAuth, UserMenu, useAuthStore } from '@/features/auth'
+import { GuestNotice, RequireAuth, UserMenu, useAuthStore } from '@/features/auth'
 import { BoardsPage, BoardsStoreProvider } from '@/features/boards'
 import { NotificationBell } from '@/features/notifications'
 
@@ -15,10 +15,23 @@ const BoardsScreen = observer(() => {
     </>
   )
 
+  const renderNotice = () => {
+    if (!authStore.isGuest) {
+      return null
+    }
+
+    return (
+      <GuestNotice
+        text="Guest boards: kept in this browser for 7 days."
+        actionLabel="Sign up to keep them"
+      />
+    )
+  }
+
   return (
     <RequireAuth>
       <BoardsStoreProvider>
-        <BoardsPage topBarActions={renderActions()} />
+        <BoardsPage topBarActions={renderActions()} notice={renderNotice()} />
       </BoardsStoreProvider>
     </RequireAuth>
   )

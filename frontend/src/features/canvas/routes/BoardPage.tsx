@@ -124,7 +124,7 @@ export const BoardPage = observer(() => {
       <ExportButton />
       {renderShareButton()}
       <NotificationBell isSignedIn={authStore.isSignedIn} />
-      <UserMenu />
+      <UserMenu showBoardsLink={authStore.isGuest} />
     </>
   )
 
@@ -221,7 +221,12 @@ export const BoardPage = observer(() => {
 
   return (
     <Page>
-      <TopBar title={session.boardName} titleContent={renderTitle()} actions={renderActions()} />
+      <TopBar
+        title={session.boardName}
+        homePath={authStore.hasIdentity ? '/boards' : '/'}
+        titleContent={renderTitle()}
+        actions={renderActions()}
+      />
       <Workspace>
         <BoardStage />
         <ToolRail />

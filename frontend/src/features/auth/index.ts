@@ -1,3 +1,4 @@
+export { GuestNotice } from './components/GuestNotice'
 export { RequireAuth } from './components/RequireAuth'
 export { SignInPrompt } from './components/SignInPrompt'
 export { UserMenu } from './components/UserMenu'

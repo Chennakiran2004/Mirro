@@ -18,7 +18,7 @@ export const UserMenu = observer((props: UserMenuProps) => {
 
   const location = useLocation()
 
-  const { status, user, isSignedIn, logout } = authStore
+  const { status, user, isSignedIn, isGuest, logout } = authStore
 
   const renderBoardsLink = () => {
     if (!showBoardsLink) {
@@ -46,6 +46,7 @@ export const UserMenu = observer((props: UserMenuProps) => {
 
   const renderSignedOut = () => (
     <Menu>
+      {isGuest ? renderBoardsLink() : null}
       <NavLink to="/login" state={{ from: `${location.pathname}${location.search}` }}>
         Sign in
       </NavLink>

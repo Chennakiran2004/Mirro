@@ -16,12 +16,13 @@ import {
 
 type LandingHeaderProps = {
   isSignedIn: boolean
+  isGuest: boolean
   isStarting: boolean
   onStart: () => void
 }
 
 export const LandingHeader = (props: LandingHeaderProps) => {
-  const { isSignedIn, isStarting, onStart } = props
+  const { isSignedIn, isGuest, isStarting, onStart } = props
 
   const renderBrand = () => (
     <Brand to="/">
@@ -40,6 +41,14 @@ export const LandingHeader = (props: LandingHeaderProps) => {
     </Nav>
   )
 
+  const renderGuestBoardsLink = () => {
+    if (!isGuest) {
+      return null
+    }
+
+    return <SignInLink to={landingPaths.boards}>Your boards</SignInLink>
+  }
+
   const renderActions = () => {
     if (isSignedIn) {
       return (
@@ -51,6 +60,7 @@ export const LandingHeader = (props: LandingHeaderProps) => {
 
     return (
       <Actions>
+        {renderGuestBoardsLink()}
         <SignInLink to={landingPaths.login}>Sign in</SignInLink>
         <StartButton type="button" disabled={isStarting} onClick={onStart}>
           Start a board

@@ -7,12 +7,13 @@ import { Actions, Bar, Brand, Lead, Subtitle, Title } from './TopBar.styles'
 type TopBarProps = {
   title: string
   subtitle?: string
+  homePath?: string
   titleContent?: ReactNode
   actions?: ReactNode
 }
 
 export const TopBar = (props: TopBarProps) => {
-  const { title, subtitle, titleContent, actions } = props
+  const { title, subtitle, homePath = '/', titleContent, actions } = props
 
   const renderSubtitle = () => {
     if (!subtitle) {
@@ -32,7 +33,7 @@ export const TopBar = (props: TopBarProps) => {
 
   const renderBrand = () => (
     <Lead>
-      <Brand to="/" aria-label={titleContent ? 'Mirro home' : undefined}>
+      <Brand to={homePath} aria-label={titleContent ? 'Mirro home' : undefined}>
         <Logo />
         {renderTitle()}
         {renderSubtitle()}

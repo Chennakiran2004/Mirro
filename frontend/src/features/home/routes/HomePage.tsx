@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite'
 import { useCallback, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 
 import { useAuthStore } from '@/features/auth'
 
@@ -27,7 +27,7 @@ export const HomePage = observer(() => {
   const [isStarting, setIsStarting] = useState(false)
   const [isNaming, setIsNaming] = useState(false)
 
-  const { isSignedIn } = authStore
+  const { isSignedIn, isGuest, hasIdentity } = authStore
 
   const startBoard = useCallback(() => {
     if (isSignedIn) {
@@ -50,8 +50,6 @@ export const HomePage = observer(() => {
         navigate(hasSession ? await quickStart.openBoard(name) : landingPaths.register)
       } catch {
         navigate(landingPaths.register)
-      } finally {
-        setIsStarting(false)
       }
     },
     [authStore, navigate],
@@ -95,11 +93,24 @@ export const HomePage = observer(() => {
     )
   }
 
+  if (authStore.status === 'loading') {
+    return null
+  }
+
+  if (hasIdentity && !isStarting) {
+    return <Navigate to={landingPaths.boards} replace />
+  }
+
   return (
     <Page>
-      <LandingHeader isSignedIn={isSignedIn} isStarting={isStarting} onStart={startBoard} />
+      <LandingHeader
+        isSignedIn={isSignedIn}
+        isGuest={isGuest}
+        isStarting={isStarting}
+        onStart={startBoard}
+      />
       {renderSections()}
-      <LandingFooter isSignedIn={isSignedIn} />
+      <LandingFooter isSignedIn={hasIdentity} />
       {renderDemoDialog()}
       {renderNameDialog()}
     </Page>
