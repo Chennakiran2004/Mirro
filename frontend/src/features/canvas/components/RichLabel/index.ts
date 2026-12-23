@@ -1,0 +1,1 @@
+export { RichLabel } from './RichLabel'

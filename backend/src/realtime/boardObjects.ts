@@ -22,6 +22,9 @@ const defaultStyles: Record<ObjectType, ObjectStyle> = {
   text: { fill: '#111111', fontSize: 20 },
   frame: { stroke: '#111111', fontSize: 14 },
   connector: { stroke: '#111111' },
+  image: {},
+  stroke: { stroke: '#111111', strokeWidth: 4 },
+  wire: { stroke: '#111111', fontSize: 14 },
 }
 
 export const getObjectsMap = (doc: Y.Doc): ObjectsMap => doc.getMap('objects') as ObjectsMap

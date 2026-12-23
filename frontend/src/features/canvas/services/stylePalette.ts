@@ -68,9 +68,19 @@ export const strokableTypes: ObjectType[] = [
   'icon',
   'frame',
   'connector',
+  'stroke',
+  'wire',
 ]
 
-export const textTypes: ObjectType[] = ['sticky', 'rect', 'ellipse', 'shape', 'text', 'frame']
+export const textTypes: ObjectType[] = [
+  'sticky',
+  'rect',
+  'ellipse',
+  'shape',
+  'text',
+  'frame',
+  'wire',
+]
 
 export const alignableTypes: ObjectType[] = ['sticky', 'rect', 'ellipse', 'shape', 'text']
 

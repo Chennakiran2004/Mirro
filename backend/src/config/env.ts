@@ -13,6 +13,7 @@ const envSchema = z.object({
   DEMO_BOARD_ID: z.string().min(1).default('demo'),
   AI_SERVICE_URL: z.string().min(1).default('http://localhost:8100'),
   AI_INTERNAL_KEY: z.string().min(8).default('dev-internal-key'),
+  UPLOADS_DIR: z.string().min(1).default('./uploads'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
 })
 

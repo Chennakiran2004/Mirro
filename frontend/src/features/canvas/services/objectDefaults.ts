@@ -53,6 +53,24 @@ export const objectDefaults: Record<ObjectType, ObjectDefaults> = {
     text: 'Frame',
     style: { stroke: theme.colors.ink, fontSize: 14 },
   },
+  image: {
+    w: 320,
+    h: 240,
+    text: '',
+    style: {},
+  },
+  stroke: {
+    w: 1,
+    h: 1,
+    text: '',
+    style: { stroke: theme.colors.ink, strokeWidth: 4 },
+  },
+  wire: {
+    w: 140,
+    h: 44,
+    text: '',
+    style: { stroke: theme.colors.ink, fontSize: 14 },
+  },
   connector: {
     w: 0,
     h: 0,
@@ -69,6 +87,7 @@ export const editableTypes: ObjectType[] = [
   'text',
   'frame',
   'connector',
+  'wire',
 ]
 
 export const editOnCreateTypes: ObjectType[] = ['sticky', 'text']

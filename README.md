@@ -18,6 +18,11 @@ A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.m
 - A styling bar for fill colour, border colour, text size and alignment
 - Connectors that can be straight, elbow or curved, with arrowhead choices and labels
 - A searchable library of open-source icons (Lucide)
+- Images by upload, drag and drop or paste, plus a freehand pen with highlighter and eraser
+- Sticky notes with bold, italic, strikethrough, bullet lists and checklists
+- A wireframe kit of twelve pieces, from buttons and inputs to browser and phone frames
+- Mind maps built from the keyboard, with branches that move together
+- Voting rounds and a shared countdown timer for workshops
 - Board templates for a retrospective, a brainstorm and a kanban board
 - Export the whole board as a PNG image
 

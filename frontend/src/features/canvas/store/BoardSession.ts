@@ -18,6 +18,33 @@ import type { NewObjectInput, ObjectChanges, ObjectPatch } from '../services/boa
 import { boardTemplates } from '../services/boardTemplates'
 import type { BoardTemplateId } from '../services/boardTemplates'
 import { rectContains, rectsIntersect, screenToWorld } from '../services/geometry'
+import {
+  facilitationOrigin,
+  getRemainingMs,
+  getStateMap,
+  getVotesMap,
+  rankByVotes,
+  voteKey,
+  votesPerUser,
+} from '../services/facilitation'
+import { imageService } from '../services/imageService'
+import {
+  branchFillFor,
+  childrenOf,
+  descendantsOf,
+  findRoot,
+  isMindNode,
+  isMindRoot,
+  layoutTree,
+  mindNodeSize,
+  mindRootFill,
+  mindRootMarker,
+  mindRootSize,
+} from '../services/mindMap'
+import { toggleCheck } from '../services/richText'
+import { buildStroke, highlighterOpacity, highlighterWidthFactor } from '../services/penCatalog'
+import type { DraftStroke } from '../services/penCatalog'
+import { getErrorMessage, getErrorStatus } from '@/shared/lib/apiClient'
 import type { Point, Rect } from '../services/geometry'
 import {
   editOnCreateTypes,
@@ -26,8 +53,11 @@ import {
   objectDefaults,
 } from '../services/objectDefaults'
 
+import { getWire, isContainerObject } from '../services/wireCatalog'
+
 import { BoardObjectsStore } from './BoardObjectsStore'
 import { CanvasUiStore } from './CanvasUiStore'
+import { FacilitationStore } from './FacilitationStore'
 import { PresenceStore } from './PresenceStore'
 import type { PresenceUser } from './PresenceStore'
 
@@ -64,6 +94,10 @@ const dragWriteIntervalMs = 33
 
 const cursorIntervalMs = 50
 
+const draftIntervalMs = 60
+
+const forbiddenStatus = 403
+
 const cullingMarginPx = 200
 
 const exportPadding = 48
@@ -81,6 +115,8 @@ export class BoardSession {
 
   isExporting = false
 
+  isUploading = false
+
   private exporter: BoardExporter | null = null
 
   readonly role: BoardRole
@@ -97,6 +133,8 @@ export class BoardSession {
 
   readonly ui = new CanvasUiStore()
 
+  readonly facilitation = new FacilitationStore()
+
   status: ConnectionStatus = 'connecting'
 
   isLoaded = false
@@ -112,6 +150,8 @@ export class BoardSession {
   private readonly serverEventListeners = new Set<ServerEventListener>()
 
   private lastCursorSentAt = 0
+
+  private lastDraftSentAt = 0
 
   private readonly undoManager: Y.UndoManager
 
@@ -134,6 +174,7 @@ export class BoardSession {
       | 'localCache'
       | 'serverEventListeners'
       | 'lastCursorSentAt'
+      | 'lastDraftSentAt'
       | 'undoManager'
       | 'disposers'
       | 'clipboard'
@@ -145,11 +186,13 @@ export class BoardSession {
         doc: false,
         objects: false,
         ui: false,
+        facilitation: false,
         presence: false,
         provider: false,
         localCache: false,
         serverEventListeners: false,
         lastCursorSentAt: false,
+        lastDraftSentAt: false,
         undoManager: false,
         disposers: false,
         clipboard: false,
@@ -160,6 +203,7 @@ export class BoardSession {
     )
 
     this.disposers.push(this.objects.attach(this.doc))
+    this.disposers.push(this.facilitation.attach(this.doc))
 
     this.undoManager = new Y.UndoManager(getObjectsMap(this.doc), {
       trackedOrigins: new Set([localOrigin]),
@@ -209,6 +253,7 @@ export class BoardSession {
     if (awareness) {
       awareness.setLocalStateField('user', options.user)
       awareness.setLocalStateField('cursor', null)
+      awareness.setLocalStateField('draft', null)
 
       this.disposers.push(this.presence.attach(awareness))
     }
@@ -298,6 +343,24 @@ export class BoardSession {
 
       return rectsIntersect(view, object) || this.ui.isSelected(id)
     })
+  }
+
+  get selectedMindNode() {
+    const [selected] = this.selectedObjects
+
+    return this.selectedObjects.length === 1 && isMindNode(selected) ? selected : undefined
+  }
+
+  get votesLeft() {
+    const existing = this.facilitation
+      .votedObjectIds(this.userId)
+      .filter((id) => this.objects.get(id) !== undefined)
+
+    return Math.max(0, votesPerUser - existing.length)
+  }
+
+  hasVotedFor(objectId: string) {
+    return this.facilitation.votedObjectIds(this.userId).includes(objectId)
   }
 
   get selectedStickyIds() {
@@ -420,6 +483,139 @@ export class BoardSession {
     this.provider.awareness?.setLocalStateField('cursor', point)
   }
 
+  updateDraft(points: number[] | null) {
+    const now = Date.now()
+
+    if (points !== null && now - this.lastDraftSentAt < draftIntervalMs) {
+      return
+    }
+
+    this.lastDraftSentAt = now
+    this.provider.awareness?.setLocalStateField(
+      'draft',
+      points === null ? null : { points, ...this.penStyle },
+    )
+  }
+
+  get penStyle(): Omit<DraftStroke, 'points'> {
+    const isHighlighter = this.ui.penMode === 'highlighter'
+
+    return {
+      color: this.ui.penColor,
+      width: this.ui.penWidth * (isHighlighter ? highlighterWidthFactor : 1),
+      opacity: isHighlighter ? highlighterOpacity : 1,
+    }
+  }
+
+  addStroke(worldPoints: number[]) {
+    const stroke = buildStroke(worldPoints)
+
+    this.updateDraft(null)
+
+    if (!this.canEdit || !stroke) {
+      return
+    }
+
+    const { color, width, opacity } = this.penStyle
+
+    createBoardObjects(
+      this.doc,
+      [{ type: 'stroke', ...stroke, style: { stroke: color, strokeWidth: width, opacity } }],
+      this.userId,
+    )
+
+    this.undoManager.stopCapturing()
+  }
+
+  eraseStroke(objectId: string) {
+    if (this.canEdit && this.objects.get(objectId)?.type === 'stroke') {
+      removeBoardObjects(this.doc, [objectId])
+    }
+  }
+
+  async addImage(file: File, point?: Point) {
+    const src = await this.uploadImage(file)
+
+    if (!src) {
+      return
+    }
+
+    const size = await imageService.measure(file).catch(() => objectDefaults.image)
+    const center = point ?? this.getViewportCenter()
+
+    const [id] = createBoardObjects(
+      this.doc,
+      [
+        {
+          type: 'image',
+          src,
+          x: center.x - size.w / 2,
+          y: center.y - size.h / 2,
+          w: size.w,
+          h: size.h,
+        },
+      ],
+      this.userId,
+    )
+
+    this.undoManager.stopCapturing()
+    this.ui.setActiveTool('select')
+    this.ui.select(id ? [id] : [])
+  }
+
+  async replaceImage(objectId: string, file: File) {
+    const src = await this.uploadImage(file)
+
+    if (!src || this.objects.get(objectId)?.type !== 'image') {
+      return
+    }
+
+    patchBoardObjects(this.doc, [{ id: objectId, changes: { src } }], this.userId)
+    this.undoManager.stopCapturing()
+  }
+
+  async downloadImage(objectId: string) {
+    const src = this.objects.get(objectId)?.src
+
+    if (!src) {
+      return
+    }
+
+    await imageService.download(src).catch(() => {
+      this.ui.showNotice('The image could not be downloaded.')
+    })
+  }
+
+  private async uploadImage(file: File) {
+    const problem = this.canEdit ? imageService.validate(file) : 'You can only view this board.'
+
+    if (problem) {
+      this.ui.showNotice(problem)
+
+      return null
+    }
+
+    this.isUploading = true
+
+    try {
+      return await imageService.upload(this.boardId, file)
+    } catch (error) {
+      const isGuestBlock = getErrorStatus(error) === forbiddenStatus
+
+      this.ui.showNotice(
+        isGuestBlock
+          ? 'Sign in to add images to a board.'
+          : getErrorMessage(error, 'The image could not be uploaded.'),
+      )
+
+      return null
+    } finally {
+      runInAction(() => {
+        this.isUploading = false
+      })
+    }
+  }
+
   dispose() {
     this.disposers.forEach((dispose) => dispose())
     this.serverEventListeners.clear()
@@ -434,13 +630,14 @@ export class BoardSession {
       return
     }
 
-    const defaults = objectDefaults[type]
     const shape = type === 'shape' ? this.ui.activeShape : undefined
     const icon = type === 'icon' ? this.ui.activeIcon : undefined
+    const wire = type === 'wire' ? this.ui.activeWire : undefined
+    const defaults = wire ? getWire(wire) : objectDefaults[type]
 
     const [id] = createBoardObjects(
       this.doc,
-      [{ type, shape, icon, x: point.x - defaults.w / 2, y: point.y - defaults.h / 2 }],
+      [{ type, shape, icon, wire, x: point.x - defaults.w / 2, y: point.y - defaults.h / 2 }],
       this.userId,
     )
 
@@ -458,6 +655,182 @@ export class BoardSession {
     }
 
     this.ui.select([id])
+  }
+
+  addMindRoot(point: Point) {
+    if (!this.canEdit) {
+      return
+    }
+
+    const [id] = createBoardObjects(
+      this.doc,
+      [
+        {
+          type: 'shape',
+          shape: 'pill',
+          parentId: mindRootMarker,
+          x: point.x - mindRootSize.w / 2,
+          y: point.y - mindRootSize.h / 2,
+          ...mindRootSize,
+          text: 'Main idea',
+          style: { fill: mindRootFill, fontSize: 18 },
+        },
+      ],
+      this.userId,
+    )
+
+    this.undoManager.stopCapturing()
+    this.ui.setActiveTool('select')
+
+    if (id) {
+      this.ui.startEditing(id)
+    }
+  }
+
+  addMindChild(parentId: string) {
+    const parent = this.objects.get(parentId)
+
+    if (!this.canEdit || !parent || !isMindNode(parent)) {
+      return
+    }
+
+    const nodes = this.objects.all().filter(isMindNode)
+    const siblings = childrenOf(nodes, parentId)
+    const lastSibling = siblings[siblings.length - 1]
+    const fill = isMindRoot(parent)
+      ? branchFillFor(siblings.length)
+      : (parent.style.fill ?? '#FFFFFF')
+
+    const [id] = createBoardObjects(
+      this.doc,
+      [
+        {
+          type: 'shape',
+          shape: 'pill',
+          parentId,
+          x: parent.x + parent.w,
+          y: (lastSibling?.y ?? parent.y) + mindNodeSize.h,
+          ...mindNodeSize,
+          style: { fill, fontSize: 15 },
+        },
+      ],
+      this.userId,
+    )
+
+    if (!id) {
+      return
+    }
+
+    createBoardObjects(
+      this.doc,
+      [
+        {
+          type: 'connector',
+          x: 0,
+          y: 0,
+          routing: 'curved',
+          arrows: 'none',
+          from: { objectId: parentId, anchor: 'center' },
+          to: { objectId: id, anchor: 'center' },
+        },
+      ],
+      this.userId,
+    )
+
+    this.arrangeMindTree(id)
+    this.undoManager.stopCapturing()
+    this.ui.startEditing(id)
+  }
+
+  addMindSibling(nodeId: string) {
+    const node = this.objects.get(nodeId)
+
+    if (!node?.parentId || isMindRoot(node)) {
+      return
+    }
+
+    this.addMindChild(node.parentId)
+  }
+
+  startVoting() {
+    this.writeFacilitation((state) => state.set('isVoting', true))
+  }
+
+  endVoting() {
+    if (!this.canEdit) {
+      return
+    }
+
+    const voted = this.objects
+      .all()
+      .filter((object) => object.type === 'sticky' && this.facilitation.countFor(object.id) > 0)
+
+    this.writeFacilitation((state) => state.set('isVoting', false))
+
+    patchBoardObjects(this.doc, rankByVotes(voted, this.facilitation.countFor), this.userId)
+    this.undoManager.stopCapturing()
+  }
+
+  clearVotes() {
+    this.writeFacilitation((_state, votes) => votes.clear())
+  }
+
+  toggleVote(objectId: string) {
+    if (!this.facilitation.isVoting) {
+      return
+    }
+
+    const key = voteKey(objectId, this.userId)
+    const hasVoted = this.hasVotedFor(objectId)
+
+    if (!hasVoted && this.votesLeft === 0) {
+      this.ui.showNotice('You have used all your votes. Click a vote to take it back.')
+
+      return
+    }
+
+    this.writeFacilitation((_state, votes) => {
+      if (hasVoted) {
+        votes.delete(key)
+      } else {
+        votes.set(key, true)
+      }
+    })
+  }
+
+  startTimer(durationMs: number) {
+    this.writeFacilitation((state) => {
+      state.set('timerEndsAt', Date.now() + durationMs)
+      state.delete('timerPausedMs')
+    })
+  }
+
+  pauseTimer() {
+    const remaining = getRemainingMs(this.facilitation.timer, Date.now())
+
+    if (remaining === null || this.facilitation.timer.pausedMs !== null) {
+      return
+    }
+
+    this.writeFacilitation((state) => {
+      state.set('timerPausedMs', remaining)
+      state.delete('timerEndsAt')
+    })
+  }
+
+  resumeTimer() {
+    const { pausedMs } = this.facilitation.timer
+
+    if (pausedMs !== null) {
+      this.startTimer(pausedMs)
+    }
+  }
+
+  resetTimer() {
+    this.writeFacilitation((state) => {
+      state.delete('timerEndsAt')
+      state.delete('timerPausedMs')
+    })
   }
 
   pickConnectorEnd(objectId: string) {
@@ -541,6 +914,21 @@ export class BoardSession {
     this.undoManager.stopCapturing()
   }
 
+  toggleCheck(objectId: string, lineIndex: number) {
+    const object = this.objects.get(objectId)
+
+    if (!this.canEdit || !object) {
+      return
+    }
+
+    const text = toggleCheck(object.text, lineIndex)
+
+    if (text !== object.text) {
+      patchBoardObjects(this.doc, [{ id: objectId, changes: { text } }], this.userId)
+      this.undoManager.stopCapturing()
+    }
+  }
+
   selectInRect(rect: Rect, additive: boolean) {
     const hitIds = this.objects
       .all()
@@ -567,11 +955,17 @@ export class BoardSession {
 
     const movingIds = new Set(this.ui.selectedIds)
 
+    const mindNodes = this.objects.all().filter(isMindNode)
+
     this.ui.selectedIds.forEach((id) => {
       const object = this.objects.get(id)
 
-      if (object?.type === 'frame') {
+      if (object && isContainerObject(object)) {
         this.findObjectsInside(object).forEach((insideId) => movingIds.add(insideId))
+      }
+
+      if (isMindNode(object)) {
+        descendantsOf(mindNodes, id).forEach((node) => movingIds.add(node.id))
       }
     })
 
@@ -664,7 +1058,12 @@ export class BoardSession {
       return
     }
 
-    removeBoardObjects(this.doc, this.ui.selectedIds)
+    const mindNodes = this.objects.all().filter(isMindNode)
+    const branchIds = this.ui.selectedIds.flatMap((id) =>
+      descendantsOf(mindNodes, id).map((node) => node.id),
+    )
+
+    removeBoardObjects(this.doc, [...new Set([...this.ui.selectedIds, ...branchIds])])
     this.undoManager.stopCapturing()
     this.ui.clearSelection()
   }
@@ -711,6 +1110,39 @@ export class BoardSession {
 
     this.ui.stopEditing()
     this.undoManager.redo()
+  }
+
+  private arrangeMindTree(nodeId: string) {
+    const nodes = this.objects.all().filter(isMindNode)
+    const root = findRoot(nodes, nodeId)
+
+    if (!root) {
+      return
+    }
+
+    const patches: ObjectPatch[] = []
+
+    layoutTree(nodes, root.id).forEach((position, id) => {
+      const node = this.objects.get(id)
+
+      if (node && (node.x !== position.x || node.y !== position.y)) {
+        patches.push({ id, changes: position })
+      }
+    })
+
+    patchBoardObjects(this.doc, patches, this.userId)
+  }
+
+  private writeFacilitation(
+    work: (state: ReturnType<typeof getStateMap>, votes: ReturnType<typeof getVotesMap>) => void,
+  ) {
+    if (!this.canEdit) {
+      return
+    }
+
+    this.doc.transact(() => {
+      work(getStateMap(this.doc), getVotesMap(this.doc))
+    }, facilitationOrigin)
   }
 
   private markLoaded() {
@@ -782,6 +1214,9 @@ export class BoardSession {
       type: object.type,
       shape: object.shape,
       icon: object.icon,
+      src: object.src,
+      points: object.points,
+      wire: object.wire,
       x: object.x + pasteOffset,
       y: object.y + pasteOffset,
       w: object.w,

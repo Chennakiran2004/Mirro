@@ -8,11 +8,13 @@ import type {
   ObjectStyle,
   ObjectType,
   ShapeKind,
+  WireKind,
 } from '@/shared/types/boardObject'
 
 import { defaultIconName } from './iconLibrary'
 
 import { objectDefaults } from './objectDefaults'
+import { defaultWireKind, getWire, isContainerObject } from './wireCatalog'
 import { createZKey, frameZKey } from './zOrder'
 
 export const localOrigin = 'mirro-local'
@@ -25,6 +27,10 @@ export type NewObjectInput = {
   icon?: string
   routing?: ConnectorRouting
   arrows?: ConnectorArrows
+  src?: string
+  points?: number[]
+  wire?: WireKind
+  parentId?: string
   x: number
   y: number
   w?: number
@@ -36,7 +42,7 @@ export type NewObjectInput = {
 }
 
 export type ObjectChanges = Partial<
-  Pick<BoardObject, 'x' | 'y' | 'w' | 'h' | 'text' | 'style' | 'z' | 'routing' | 'arrows'>
+  Pick<BoardObject, 'x' | 'y' | 'w' | 'h' | 'text' | 'style' | 'z' | 'routing' | 'arrows' | 'src'>
 >
 
 export type ObjectPatch = {
@@ -49,7 +55,8 @@ export const getObjectsMap = (doc: Y.Doc): ObjectsMap => doc.getMap('objects') a
 export const readObject = (entry: Y.Map<unknown>): BoardObject => entry.toJSON() as BoardObject
 
 const buildObject = (input: NewObjectInput, userId: string): BoardObject => {
-  const defaults = objectDefaults[input.type]
+  const wire = input.type === 'wire' ? getWire(input.wire ?? defaultWireKind) : undefined
+  const defaults = { ...objectDefaults[input.type], ...wire }
   const now = Date.now()
 
   return {
@@ -59,13 +66,17 @@ const buildObject = (input: NewObjectInput, userId: string): BoardObject => {
     icon: input.type === 'icon' ? (input.icon ?? defaultIconName) : undefined,
     routing: input.type === 'connector' ? input.routing : undefined,
     arrows: input.type === 'connector' ? input.arrows : undefined,
+    src: input.type === 'image' ? input.src : undefined,
+    points: input.type === 'stroke' ? input.points : undefined,
+    wire: wire?.kind,
+    parentId: input.parentId,
     x: input.x,
     y: input.y,
     w: input.w ?? defaults.w,
     h: input.h ?? defaults.h,
     text: input.text ?? defaults.text,
-    style: { ...defaults.style, ...input.style },
-    z: input.type === 'frame' ? frameZKey() : createZKey(),
+    style: { ...objectDefaults[input.type].style, ...input.style },
+    z: isContainerObject({ type: input.type, wire: wire?.kind }) ? frameZKey() : createZKey(),
     from: input.from,
     to: input.to,
     createdBy: userId,

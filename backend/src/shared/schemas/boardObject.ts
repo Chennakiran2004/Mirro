@@ -9,6 +9,9 @@ export const objectTypes = [
   'text',
   'connector',
   'frame',
+  'image',
+  'stroke',
+  'wire',
 ] as const
 
 export const shapeKinds = [
@@ -26,6 +29,23 @@ export const shapeKinds = [
   'star',
 ] as const
 
+export const wireKinds = [
+  'button',
+  'input',
+  'checkbox',
+  'toggle',
+  'dropdown',
+  'tabs',
+  'card',
+  'navbar',
+  'image',
+  'avatar',
+  'browser',
+  'phone',
+] as const
+
+export const maxStrokeValues = 8000
+
 export const objectTypeSchema = z.enum(objectTypes)
 
 export const shapeKindSchema = z.enum(shapeKinds)
@@ -37,6 +57,8 @@ export const objectStyleSchema = z.object({
   stroke: z.string().optional(),
   fontSize: z.number().positive().optional(),
   textAlign: z.enum(['left', 'center', 'right']).optional(),
+  strokeWidth: z.number().positive().max(64).optional(),
+  opacity: z.number().min(0).max(1).optional(),
 })
 
 export const connectorEndSchema = z.object({
@@ -51,6 +73,10 @@ export const boardObjectSchema = z.object({
   icon: z.string().min(1).max(60).optional(),
   routing: z.enum(['straight', 'elbow', 'curved']).optional(),
   arrows: z.enum(['end', 'both', 'start', 'none']).optional(),
+  src: z.string().min(1).max(300).optional(),
+  points: z.array(z.number()).max(maxStrokeValues).optional(),
+  wire: z.enum(wireKinds).optional(),
+  parentId: z.string().min(1).max(80).optional(),
   x: z.number(),
   y: z.number(),
   w: z.number().nonnegative(),

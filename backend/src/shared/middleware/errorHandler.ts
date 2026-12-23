@@ -4,6 +4,12 @@ import { ZodError } from 'zod'
 import { AppError } from '../errors/AppError'
 import { logger } from '../logger/logger'
 
+const isTooLarge = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'type' in error &&
+  error.type === 'entity.too.large'
+
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof AppError) {
     res.status(error.statusCode).json({
@@ -11,6 +17,17 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
         code: error.code,
         message: error.message,
         details: error.details,
+      },
+    })
+
+    return
+  }
+
+  if (isTooLarge(error)) {
+    res.status(413).json({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'That file is too large',
       },
     })
 

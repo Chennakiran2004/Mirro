@@ -1,10 +1,12 @@
 import { observer } from 'mobx-react-lite'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
 
 import type { TextAlign } from '@/shared/types/boardObject'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
 import { worldToScreen } from '../../services/geometry'
+import { imageService } from '../../services/imageService'
 import {
   alignableTypes,
   arrowOptions,
@@ -27,6 +29,7 @@ import {
   BarButton,
   Chip,
   Divider,
+  FileInput,
   Group,
   Palette,
   SizeValue,
@@ -60,6 +63,8 @@ export const StyleBar = observer(() => {
 
   const [openMenu, setOpenMenu] = useState<ColorMenu | null>(null)
 
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   const { ui } = session
 
   const selected = session.selectedObjects
@@ -87,6 +92,7 @@ export const StyleBar = observer(() => {
   const currentSize =
     selected.find((object) => textTypes.includes(object.type))?.style.fontSize ?? defaultFontSize
   const connector = selected.find((object) => object.type === 'connector')
+  const image = selected.length === 1 && first.type === 'image' ? first : undefined
   const alignSource = selected.find((object) => alignableTypes.includes(object.type))
   const currentAlign = alignSource
     ? (alignSource.style.textAlign ?? defaultAlignFor(alignSource.type))
@@ -315,6 +321,40 @@ export const StyleBar = observer(() => {
     )
   }
 
+  const handleReplacement = (event: ChangeEvent<HTMLInputElement>) => {
+    const [file] = event.target.files ?? []
+
+    event.target.value = ''
+
+    if (file && image) {
+      void session.replaceImage(image.id, file)
+    }
+  }
+
+  const renderImage = () => {
+    if (!image) {
+      return null
+    }
+
+    return (
+      <Group>
+        <BarButton type="button" onClick={() => fileInputRef.current?.click()}>
+          Replace
+        </BarButton>
+        <BarButton type="button" onClick={() => void session.downloadImage(image.id)}>
+          Download
+        </BarButton>
+        <FileInput
+          ref={fileInputRef}
+          type="file"
+          aria-label="Choose a replacement image"
+          accept={imageService.acceptAttribute}
+          onChange={handleReplacement}
+        />
+      </Group>
+    )
+  }
+
   const position = resolvePosition()
 
   return (
@@ -324,6 +364,7 @@ export const StyleBar = observer(() => {
       {renderSize()}
       {renderAlign()}
       {renderConnector()}
+      {renderImage()}
     </Bar>
   )
 })

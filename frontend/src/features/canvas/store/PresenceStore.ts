@@ -1,6 +1,7 @@
 import { makeAutoObservable } from 'mobx'
 
 import type { Point } from '../services/geometry'
+import type { DraftStroke } from '../services/penCatalog'
 
 export type PresenceUser = {
   id: string
@@ -12,11 +13,13 @@ export type Peer = {
   clientId: number
   user: PresenceUser
   cursor: Point | null
+  draft: DraftStroke | null
 }
 
 type AwarenessState = {
   user?: PresenceUser
   cursor?: Point | null
+  draft?: DraftStroke | null
 }
 
 type AwarenessLike = {
@@ -35,6 +38,10 @@ export class PresenceStore {
 
   get peersWithCursor() {
     return this.peers.filter((peer) => peer.cursor !== null)
+  }
+
+  get drafts() {
+    return this.peers.flatMap((peer) => (peer.draft ? [{ id: peer.clientId, ...peer.draft }] : []))
   }
 
   get uniqueUsers() {
@@ -57,7 +64,12 @@ export class PresenceStore {
 
       awareness.getStates().forEach((state, clientId) => {
         if (clientId !== awareness.clientID && state.user) {
-          peers.push({ clientId, user: state.user, cursor: state.cursor ?? null })
+          peers.push({
+            clientId,
+            user: state.user,
+            cursor: state.cursor ?? null,
+            draft: state.draft ?? null,
+          })
         }
       })
 

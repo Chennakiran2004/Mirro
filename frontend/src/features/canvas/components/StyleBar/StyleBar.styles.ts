@@ -98,3 +98,7 @@ export const SwatchButton = styled.button<{ $color: string; $active: boolean }>`
   outline-offset: 1px;
   cursor: pointer;
 `
+
+export const FileInput = styled.input`
+  display: none;
+`

@@ -7,6 +7,9 @@ export const objectTypes = [
   'text',
   'connector',
   'frame',
+  'image',
+  'stroke',
+  'wire',
 ] as const
 
 export type ObjectType = (typeof objectTypes)[number]
@@ -28,6 +31,23 @@ export const shapeKinds = [
 
 export type ShapeKind = (typeof shapeKinds)[number]
 
+export const wireKinds = [
+  'button',
+  'input',
+  'checkbox',
+  'toggle',
+  'dropdown',
+  'tabs',
+  'card',
+  'navbar',
+  'image',
+  'avatar',
+  'browser',
+  'phone',
+] as const
+
+export type WireKind = (typeof wireKinds)[number]
+
 export type ConnectorRouting = 'straight' | 'elbow' | 'curved'
 
 export type ConnectorArrows = 'end' | 'both' | 'start' | 'none'
@@ -41,6 +61,8 @@ export type ObjectStyle = {
   stroke?: string
   fontSize?: number
   textAlign?: TextAlign
+  strokeWidth?: number
+  opacity?: number
 }
 
 export type ConnectorEnd = {
@@ -55,6 +77,10 @@ export type BoardObject = {
   icon?: string
   routing?: ConnectorRouting
   arrows?: ConnectorArrows
+  src?: string
+  points?: number[]
+  wire?: WireKind
+  parentId?: string
   x: number
   y: number
   w: number

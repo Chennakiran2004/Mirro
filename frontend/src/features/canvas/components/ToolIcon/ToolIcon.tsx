@@ -33,6 +33,32 @@ export const ToolIcon = (props: ToolIconProps) => {
 
   const renderFrame = () => <path d="M6 3v14M14 3v14M3 6h14M3 14h14" />
 
+  const renderPen = () => <path d="M3 17l1-4L14 3l3 3L7 16z" />
+
+  const renderImage = () => (
+    <>
+      <rect x="3" y="4" width="14" height="12" rx="1" />
+      <path d="M3 13l4-4 4 4 2-2 4 4" />
+      <circle cx="13.5" cy="7.5" r="1.2" />
+    </>
+  )
+
+  const renderWire = () => (
+    <>
+      <rect x="3" y="3" width="14" height="14" rx="1" />
+      <path d="M3 7h14M8 7v10" />
+    </>
+  )
+
+  const renderMindMap = () => (
+    <>
+      <circle cx="4.5" cy="10" r="2" />
+      <path d="M6.5 10H9c3 0 2-5 5-5M9 10c3 0 2 5 5 5" />
+      <circle cx="15.5" cy="5" r="1.5" />
+      <circle cx="15.5" cy="15" r="1.5" />
+    </>
+  )
+
   const renderers: Record<ToolId, () => ReactNode> = {
     select: renderSelect,
     sticky: renderSticky,
@@ -41,6 +67,10 @@ export const ToolIcon = (props: ToolIconProps) => {
     text: renderText,
     connector: renderConnector,
     frame: renderFrame,
+    pen: renderPen,
+    image: renderImage,
+    wire: renderWire,
+    mindmap: renderMindMap,
   }
 
   const renderIcon = () => renderers[tool]()

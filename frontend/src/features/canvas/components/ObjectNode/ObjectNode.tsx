@@ -1,15 +1,20 @@
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { observer } from 'mobx-react-lite'
-import { Ellipse, Group, Path, Rect, Text } from 'react-konva'
+import { Circle, Ellipse, Group, Line, Path, Rect, Text } from 'react-konva'
 import { useTheme } from 'styled-components'
 
 import type { BoardObject } from '@/shared/types/boardObject'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
 import { defaultIconName } from '../../services/iconLibrary'
+import { strokeTension, toLinePoints } from '../../services/penCatalog'
+import { hasRichMarkup } from '../../services/richText'
 import { getShape } from '../../services/shapeCatalog'
 import { ConnectorNode } from '../ConnectorNode'
 import { IconNode } from '../IconNode'
+import { ImageNode } from '../ImageNode'
+import { RichLabel } from '../RichLabel'
+import { WireNode } from '../WireNode'
 
 type ObjectNodeProps = {
   id: string
@@ -18,6 +23,10 @@ type ObjectNodeProps = {
 const textPadding = 12
 
 const frameLabelOffset = 22
+
+const strokeHitWidth = 18
+
+const voteBadgeRadius = 15
 
 export const ObjectNode = observer((props: ObjectNodeProps) => {
   const { id } = props
@@ -105,6 +114,81 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
     )
   }
 
+  const handleVote = (event: KonvaEventObject<MouseEvent>) => {
+    event.cancelBubble = true
+    session.toggleVote(id)
+  }
+
+  const keepSelection = (event: KonvaEventObject<MouseEvent>) => {
+    event.cancelBubble = true
+  }
+
+  const renderVotes = () => {
+    const { facilitation } = session
+    const count = facilitation.countFor(id)
+
+    if (!facilitation.isVoting && count === 0) {
+      return null
+    }
+
+    const isMine = session.hasVotedFor(id)
+    const canVote = facilitation.isVoting && session.canEdit
+
+    return (
+      <Group
+        x={object.w - 4}
+        y={object.h - 4}
+        name="vote-badge"
+        listening={canVote}
+        onMouseDown={keepSelection}
+        onClick={handleVote}
+      >
+        <Circle
+          radius={voteBadgeRadius}
+          fill={isMine ? theme.colors.accent : theme.colors.paper}
+          stroke={theme.colors.ink}
+          strokeWidth={1.5}
+        />
+        <Text
+          x={-voteBadgeRadius}
+          y={-voteBadgeRadius}
+          width={voteBadgeRadius * 2}
+          height={voteBadgeRadius * 2}
+          text={String(count)}
+          align="center"
+          verticalAlign="middle"
+          fontFamily={theme.fonts.body}
+          fontSize={14}
+          fontStyle="bold"
+          fill={theme.colors.ink}
+          listening={false}
+        />
+      </Group>
+    )
+  }
+
+  const renderStickyText = () => {
+    if (isEditing) {
+      return null
+    }
+
+    if (!hasRichMarkup(object.text)) {
+      return renderLabel(object, 'left', 'top')
+    }
+
+    return (
+      <RichLabel
+        text={object.text}
+        width={object.w}
+        height={object.h}
+        fontSize={fontSize}
+        align={object.style.textAlign ?? 'left'}
+        canToggle={session.canEdit && ui.activeTool === 'select'}
+        onToggle={(lineIndex) => session.toggleCheck(id, lineIndex)}
+      />
+    )
+  }
+
   const renderSticky = () => (
     <>
       <Rect
@@ -123,7 +207,8 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
         strokeWidth={strokeWidth}
         cornerRadius={2}
       />
-      {renderLabel(object, 'left', 'top')}
+      {renderStickyText()}
+      {renderVotes()}
     </>
   )
 
@@ -190,6 +275,37 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
     />
   )
 
+  const renderImage = () => <ImageNode src={object.src} width={object.w} height={object.h} />
+
+  const renderStroke = () => {
+    const width = object.style.strokeWidth ?? 4
+
+    return (
+      <Line
+        points={toLinePoints(object.points ?? [], object.w, object.h)}
+        stroke={stroke}
+        strokeWidth={width}
+        opacity={object.style.opacity ?? 1}
+        tension={strokeTension}
+        lineCap="round"
+        lineJoin="round"
+        hitStrokeWidth={Math.max(strokeHitWidth, width)}
+      />
+    )
+  }
+
+  const renderWire = () => (
+    <WireNode
+      kind={object.wire ?? 'button'}
+      text={object.text}
+      width={object.w}
+      height={object.h}
+      stroke={stroke}
+      fontSize={fontSize}
+      isEditing={isEditing}
+    />
+  )
+
   const renderText = () => (
     <>
       <Rect width={object.w} height={object.h} fill="transparent" />
@@ -226,6 +342,9 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
     ellipse: renderEllipse,
     shape: renderShape,
     icon: renderIcon,
+    image: renderImage,
+    stroke: renderStroke,
+    wire: renderWire,
     text: renderText,
     frame: renderFrame,
   }

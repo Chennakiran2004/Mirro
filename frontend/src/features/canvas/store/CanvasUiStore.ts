@@ -2,10 +2,13 @@ import { makeAutoObservable } from 'mobx'
 
 import type { Point, Viewport } from '../services/geometry'
 import { zoomLimits } from '../services/toolCatalog'
-import type { ShapeKind } from '@/shared/types/boardObject'
+import type { ShapeKind, WireKind } from '@/shared/types/boardObject'
 
 import { defaultIconName } from '../services/iconLibrary'
+import { defaultPenColor, defaultPenWidth } from '../services/penCatalog'
+import type { PenMode } from '../services/penCatalog'
 import type { ToolId } from '../services/toolCatalog'
+import { defaultWireKind } from '../services/wireCatalog'
 
 const clampZoom = (value: number) => {
   const clamped = Math.min(zoomLimits.max, Math.max(zoomLimits.min, value))
@@ -25,6 +28,20 @@ export class CanvasUiStore {
   activeIcon = defaultIconName
 
   isIconPickerOpen = false
+
+  penColor: string = defaultPenColor
+
+  penWidth = defaultPenWidth
+
+  penMode: PenMode = 'pen'
+
+  isPenPickerOpen = false
+
+  activeWire: WireKind = defaultWireKind
+
+  isWirePickerOpen = false
+
+  notice: string | null = null
 
   zoom = 1
 
@@ -81,6 +98,51 @@ export class CanvasUiStore {
     this.connectorSourceId = null
     this.isShapePickerOpen = false
     this.isIconPickerOpen = false
+    this.isPenPickerOpen = tool === 'pen'
+    this.isWirePickerOpen = false
+  }
+
+  toggleWirePicker() {
+    const isOpening = !this.isWirePickerOpen
+
+    this.setActiveTool('wire')
+    this.isWirePickerOpen = isOpening
+  }
+
+  pickWire(kind: WireKind) {
+    this.setActiveTool('wire')
+    this.activeWire = kind
+  }
+
+  togglePenPicker() {
+    const isOpening = this.activeTool !== 'pen' || !this.isPenPickerOpen
+
+    this.setActiveTool('pen')
+    this.isPenPickerOpen = isOpening
+  }
+
+  setPenColor(color: string) {
+    this.penColor = color
+
+    if (this.penMode === 'eraser') {
+      this.penMode = 'pen'
+    }
+  }
+
+  setPenWidth(width: number) {
+    this.penWidth = width
+  }
+
+  setPenMode(mode: PenMode) {
+    this.penMode = mode
+  }
+
+  showNotice(message: string) {
+    this.notice = message
+  }
+
+  clearNotice() {
+    this.notice = null
   }
 
   toggleShapePicker() {

@@ -2,13 +2,21 @@ import type Konva from 'konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { observer } from 'mobx-react-lite'
 import { useEffect, useRef, useState } from 'react'
-import { Layer, Rect, Stage } from 'react-konva'
+import type { DragEvent } from 'react'
+import { Layer, Line, Rect, Stage } from 'react-konva'
 import { useTheme } from 'styled-components'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
 import { exportStageRegion, waitForPaint } from '../../services/exportImage'
-import { normalizeRect } from '../../services/geometry'
+import { normalizeRect, screenToWorld } from '../../services/geometry'
 import type { Point } from '../../services/geometry'
+import { imageService } from '../../services/imageService'
+import { appendPoint, strokeTension } from '../../services/penCatalog'
+import { placeableTools } from '../../services/toolCatalog'
+import { DraftStrokes } from '../DraftStrokes'
+import { FacilitationBar } from '../FacilitationBar'
+import { MindControls } from '../MindControls'
+import { NoticeToast } from '../NoticeToast'
 import { ObjectNode } from '../ObjectNode'
 import { RemoteCursors } from '../RemoteCursors'
 import { SelectionTransformer } from '../SelectionTransformer'
@@ -27,6 +35,10 @@ const zoomSensitivity = 0.01
 
 const minimumMarqueeSize = 3
 
+const penPointSpacingPx = 2
+
+const boardObjectName = 'board-object'
+
 export const BoardStage = observer(() => {
   const theme = useTheme()
 
@@ -41,6 +53,8 @@ export const BoardStage = observer(() => {
   const [marquee, setMarquee] = useState<Marquee | null>(null)
   const [isSpaceHeld, setIsSpaceHeld] = useState(false)
   const [isPanning, setIsPanning] = useState(false)
+  const [draftPoints, setDraftPoints] = useState<number[] | null>(null)
+  const [isErasing, setIsErasing] = useState(false)
 
   useEffect(() => {
     const container = containerRef.current
@@ -107,6 +121,16 @@ export const BoardStage = observer(() => {
   const getWorldPointer = (stage: Konva.Stage | null): Point | null =>
     stage?.getRelativePointerPosition() ?? null
 
+  const eraseUnderPointer = (stage: Konva.Stage | null) => {
+    const pointer = stage?.getPointerPosition()
+    const hit = pointer ? stage?.getIntersection(pointer) : null
+    const group = hit?.findAncestor(`.${boardObjectName}`, true)
+
+    if (group) {
+      session.eraseStroke(group.id())
+    }
+  }
+
   const handleWheel = (event: KonvaEventObject<WheelEvent>) => {
     event.evt.preventDefault()
 
@@ -157,8 +181,34 @@ export const BoardStage = observer(() => {
       return
     }
 
-    event.evt.preventDefault()
-    session.addObjectAt(ui.activeTool, pointer)
+    if (ui.activeTool === 'pen') {
+      event.evt.preventDefault()
+
+      if (ui.penMode === 'eraser') {
+        setIsErasing(true)
+        eraseUnderPointer(stage)
+
+        return
+      }
+
+      setDraftPoints([pointer.x, pointer.y])
+
+      return
+    }
+
+    if (ui.activeTool === 'mindmap') {
+      event.evt.preventDefault()
+      session.addMindRoot(pointer)
+
+      return
+    }
+
+    const objectType = placeableTools[ui.activeTool]
+
+    if (objectType) {
+      event.evt.preventDefault()
+      session.addObjectAt(objectType, pointer)
+    }
   }
 
   const handleMouseMove = (event: KonvaEventObject<MouseEvent>) => {
@@ -170,6 +220,21 @@ export const BoardStage = observer(() => {
     if (panOrigin) {
       ui.panBy(event.evt.clientX - panOrigin.x, event.evt.clientY - panOrigin.y)
       panOriginRef.current = { x: event.evt.clientX, y: event.evt.clientY }
+
+      return
+    }
+
+    if (isErasing) {
+      eraseUnderPointer(event.target.getStage())
+
+      return
+    }
+
+    if (draftPoints && worldPointer) {
+      const next = appendPoint(draftPoints, worldPointer, penPointSpacingPx / ui.zoom)
+
+      setDraftPoints(next)
+      session.updateDraft(next)
 
       return
     }
@@ -192,6 +257,19 @@ export const BoardStage = observer(() => {
     if (panOriginRef.current) {
       panOriginRef.current = null
       setIsPanning(false)
+
+      return
+    }
+
+    if (isErasing) {
+      setIsErasing(false)
+
+      return
+    }
+
+    if (draftPoints) {
+      session.addStroke(draftPoints)
+      setDraftPoints(null)
 
       return
     }
@@ -250,6 +328,51 @@ export const BoardStage = observer(() => {
     )
   }
 
+  const renderDraft = () => {
+    if (!draftPoints) {
+      return null
+    }
+
+    const { color, width, opacity } = session.penStyle
+
+    return (
+      <Line
+        points={draftPoints}
+        stroke={color}
+        strokeWidth={width}
+        opacity={opacity}
+        tension={strokeTension}
+        lineCap="round"
+        lineJoin="round"
+        listening={false}
+      />
+    )
+  }
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (session.canEdit && event.dataTransfer.types.includes('Files')) {
+      event.preventDefault()
+    }
+  }
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    const image = [...event.dataTransfer.files].find(imageService.isImage)
+    const bounds = containerRef.current?.getBoundingClientRect()
+
+    if (!image || !bounds || !session.canEdit) {
+      return
+    }
+
+    event.preventDefault()
+
+    const point = screenToWorld(
+      { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+      ui.viewport,
+    )
+
+    void session.addImage(image, point)
+  }
+
   const renderStage = () => (
     <Stage
       ref={stageRef}
@@ -267,6 +390,8 @@ export const BoardStage = observer(() => {
     >
       <Layer>
         {renderObjects()}
+        <DraftStrokes />
+        {renderDraft()}
         <SelectionTransformer />
         {renderMarquee()}
       </Layer>
@@ -300,11 +425,16 @@ export const BoardStage = observer(() => {
       $offsetX={ui.panX}
       $offsetY={ui.panY}
       $cursor={resolveCursor()}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
     >
       {renderStage()}
       {renderEmptyHint()}
       <RemoteCursors />
       <TextEditor />
+      <MindControls />
+      <FacilitationBar />
+      <NoticeToast />
     </Surface>
   )
 })

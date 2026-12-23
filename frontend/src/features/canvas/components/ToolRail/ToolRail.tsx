@@ -1,17 +1,26 @@
 import { observer } from 'mobx-react-lite'
+import { useEffect, useRef } from 'react'
+import type { ChangeEvent } from 'react'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
+import { imageService } from '../../services/imageService'
 import { getShape } from '../../services/shapeCatalog'
 import { toolCatalog } from '../../services/toolCatalog'
 import type { ToolDefinition } from '../../services/toolCatalog'
 import { IconPicker } from '../IconPicker'
+import { PenPicker } from '../PenPicker'
 import { ShapePicker } from '../ShapePicker'
 import { ToolIcon } from '../ToolIcon'
+import { WirePicker } from '../WirePicker'
 
-import { Rail, Shortcut, ToolButton, ToolSlot, Tooltip } from './ToolRail.styles'
+import { FileInput, Rail, Shortcut, ToolButton, ToolSlot, Tooltip } from './ToolRail.styles'
+
+const pickerTools = ['shape', 'icon', 'pen', 'wire']
 
 export const ToolRail = observer(() => {
   const session = useBoardSession()
+
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const {
     activeTool,
@@ -19,12 +28,25 @@ export const ToolRail = observer(() => {
     activeIcon,
     isShapePickerOpen,
     isIconPickerOpen,
+    isPenPickerOpen,
+    activeWire,
+    isWirePickerOpen,
     setActiveTool,
     toggleShapePicker,
     toggleIconPicker,
+    togglePenPicker,
+    toggleWirePicker,
+    pickWire,
     pickShape,
     pickIcon,
   } = session.ui
+
+  useEffect(() => {
+    if (activeTool === 'image') {
+      fileInputRef.current?.click()
+      setActiveTool('select')
+    }
+  }, [activeTool, setActiveTool])
 
   const describe = (tool: ToolDefinition) =>
     tool.id === 'shape' ? `${tool.label}: ${getShape(activeShape).label}` : tool.label
@@ -42,11 +64,36 @@ export const ToolRail = observer(() => {
       return
     }
 
+    if (tool.id === 'pen') {
+      togglePenPicker()
+
+      return
+    }
+
+    if (tool.id === 'wire') {
+      toggleWirePicker()
+
+      return
+    }
+
     setActiveTool(tool.id)
   }
 
+  const handleFilePicked = (event: ChangeEvent<HTMLInputElement>) => {
+    const [file] = event.target.files ?? []
+
+    event.target.value = ''
+
+    if (file) {
+      void session.addImage(file)
+    }
+  }
+
   const isPickerOpen = (tool: ToolDefinition) =>
-    (tool.id === 'shape' && isShapePickerOpen) || (tool.id === 'icon' && isIconPickerOpen)
+    (tool.id === 'shape' && isShapePickerOpen) ||
+    (tool.id === 'icon' && isIconPickerOpen) ||
+    (tool.id === 'pen' && isPenPickerOpen) ||
+    (tool.id === 'wire' && isWirePickerOpen)
 
   const renderPicker = (tool: ToolDefinition) => {
     if (tool.id === 'shape' && isShapePickerOpen) {
@@ -55,6 +102,14 @@ export const ToolRail = observer(() => {
 
     if (tool.id === 'icon' && isIconPickerOpen) {
       return <IconPicker activeName={activeIcon} onPick={pickIcon} />
+    }
+
+    if (tool.id === 'pen' && isPenPickerOpen) {
+      return <PenPicker />
+    }
+
+    if (tool.id === 'wire' && isWirePickerOpen) {
+      return <WirePicker activeKind={activeWire} onPick={pickWire} />
     }
 
     return null
@@ -70,7 +125,7 @@ export const ToolRail = observer(() => {
           $active={isActive}
           aria-label={describe(tool)}
           aria-pressed={isActive}
-          aria-expanded={tool.id === 'shape' || tool.id === 'icon' ? isPickerOpen(tool) : undefined}
+          aria-expanded={pickerTools.includes(tool.id) ? isPickerOpen(tool) : undefined}
           onClick={() => handleClick(tool)}
         >
           <ToolIcon tool={tool.id} />
@@ -90,5 +145,16 @@ export const ToolRail = observer(() => {
     return null
   }
 
-  return <Rail aria-label="Tools">{renderTools()}</Rail>
+  return (
+    <Rail aria-label="Tools">
+      {renderTools()}
+      <FileInput
+        ref={fileInputRef}
+        type="file"
+        aria-label="Choose an image"
+        accept={imageService.acceptAttribute}
+        onChange={handleFilePicked}
+      />
+    </Rail>
+  )
 })

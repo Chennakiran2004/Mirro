@@ -5,6 +5,7 @@ import { authRoutes } from './auth/auth.routes'
 import { boardsRoutes } from './boards/boards.routes'
 import { commentsRoutes } from './comments/comments.routes'
 import { healthRoutes } from './health/health.routes'
+import { imagesRoutes } from './images/images.routes'
 import { historyRoutes } from './history/history.routes'
 import { notificationsRoutes } from './notifications/notifications.routes'
 import { objectsRoutes } from './objects/objects.routes'
@@ -16,6 +17,7 @@ apiRoutes.use(authRoutes)
 apiRoutes.use(boardsRoutes)
 apiRoutes.use(objectsRoutes)
 apiRoutes.use(historyRoutes)
+apiRoutes.use(imagesRoutes)
 apiRoutes.use(commentsRoutes)
 apiRoutes.use(notificationsRoutes)
 apiRoutes.use(aiRoutes)

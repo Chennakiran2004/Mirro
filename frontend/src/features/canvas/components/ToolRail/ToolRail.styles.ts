@@ -67,3 +67,7 @@ export const ToolButton = styled.button<{ $active: boolean }>`
     background: ${({ theme, $active }) => ($active ? theme.colors.accent : theme.colors.inkHover)};
   }
 `
+
+export const FileInput = styled.input`
+  display: none;
+`
