@@ -2,6 +2,7 @@ services:
   - type: web
     name: mirro-backend
     runtime: docker
+    region: singapore
     plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
@@ -44,6 +45,7 @@ services:
   - type: web
     name: mirro-ai
     runtime: docker
+    region: singapore
     plan: free
     dockerfilePath: ./ai/Dockerfile
     dockerContext: ./ai
@@ -63,6 +65,7 @@ services:
 
   - type: keyvalue
     name: mirro-redis
+    region: singapore
     plan: free
     maxmemoryPolicy: noeviction
     ipAllowList: []
