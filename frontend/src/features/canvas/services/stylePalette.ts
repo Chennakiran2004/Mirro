@@ -35,6 +35,13 @@ export const strokeSwatches: Swatch[] = [
   { label: 'Teal', value: '#0B7A6C' },
 ]
 
+export const textColorSwatches: Swatch[] = [
+  ...strokeSwatches.filter((swatch) => swatch.label !== 'Teal'),
+  { label: 'White', value: '#FFFFFF' },
+]
+
+export const textColorTypes: ObjectType[] = ['sticky', 'rect', 'ellipse', 'shape', 'text', 'frame']
+
 export const routingOptions: Array<{ value: ConnectorRouting; label: string; path: string }> = [
   { value: 'straight', label: 'Straight line', path: 'M3 16L17 4' },
   { value: 'elbow', label: 'Elbow line', path: 'M3 16h7V4h7' },

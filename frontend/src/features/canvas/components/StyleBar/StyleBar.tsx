@@ -20,6 +20,8 @@ import {
   strokableTypes,
   strokeSwatches,
   textAligns,
+  textColorSwatches,
+  textColorTypes,
   textTypes,
 } from '../../services/stylePalette'
 import type { Swatch } from '../../services/stylePalette'
@@ -36,7 +38,13 @@ import {
   SwatchButton,
 } from './StyleBar.styles'
 
-type ColorMenu = 'fill' | 'stroke'
+type ColorMenu = 'fill' | 'stroke' | 'color'
+
+const menuLabels: Record<ColorMenu, string> = {
+  fill: 'Fill colours',
+  stroke: 'Border colours',
+  color: 'Text colours',
+}
 
 const barHeight = 44
 
@@ -83,6 +91,7 @@ export const StyleBar = observer(() => {
   const hasFill = selected.some((object) => fillableTypes.includes(object.type))
   const hasStroke = selected.some((object) => strokableTypes.includes(object.type))
   const hasText = selected.some((object) => textTypes.includes(object.type))
+  const hasTextColor = selected.some((object) => textColorTypes.includes(object.type))
   const hasAlign = selected.some((object) => alignableTypes.includes(object.type))
 
   const currentFill =
@@ -91,6 +100,8 @@ export const StyleBar = observer(() => {
     selected.find((object) => strokableTypes.includes(object.type))?.style.stroke ?? '#111111'
   const currentSize =
     selected.find((object) => textTypes.includes(object.type))?.style.fontSize ?? defaultFontSize
+  const currentColor =
+    selected.find((object) => textColorTypes.includes(object.type))?.style.color ?? '#111111'
   const connector = selected.find((object) => object.type === 'connector')
   const image = selected.length === 1 && first.type === 'image' ? first : undefined
   const alignSource = selected.find((object) => alignableTypes.includes(object.type))
@@ -130,7 +141,7 @@ export const StyleBar = observer(() => {
   }
 
   const pickColor = (menu: ColorMenu, value: string) => {
-    session.applyStyle(menu === 'fill' ? { fill: value } : { stroke: value })
+    session.applyStyle({ [menu]: value })
     setOpenMenu(null)
   }
 
@@ -140,7 +151,7 @@ export const StyleBar = observer(() => {
     }
 
     return (
-      <Palette role="group" aria-label={menu === 'fill' ? 'Fill colours' : 'Border colours'}>
+      <Palette role="group" aria-label={menuLabels[menu]}>
         {swatches.map((swatch) => (
           <SwatchButton
             key={swatch.value}
@@ -194,6 +205,27 @@ export const StyleBar = observer(() => {
           Border
         </BarButton>
         {renderPalette('stroke', strokeSwatches, currentStroke)}
+      </Group>
+    )
+  }
+
+  const renderTextColor = () => {
+    if (!hasTextColor) {
+      return null
+    }
+
+    return (
+      <Group>
+        <BarButton
+          type="button"
+          aria-label="Text colour"
+          aria-expanded={openMenu === 'color'}
+          onClick={() => toggleMenu('color')}
+        >
+          <Chip $color={currentColor} />
+          Text
+        </BarButton>
+        {renderPalette('color', textColorSwatches, currentColor)}
       </Group>
     )
   }
@@ -341,6 +373,9 @@ export const StyleBar = observer(() => {
         <BarButton type="button" onClick={() => fileInputRef.current?.click()}>
           Replace
         </BarButton>
+        <BarButton type="button" onClick={() => ui.openCrop(image.id)}>
+          Crop
+        </BarButton>
         <BarButton type="button" onClick={() => void session.downloadImage(image.id)}>
           Download
         </BarButton>
@@ -361,6 +396,7 @@ export const StyleBar = observer(() => {
     <Bar role="toolbar" aria-label="Style" $left={position.left} $top={position.top}>
       {renderFill()}
       {renderStroke()}
+      {renderTextColor()}
       {renderSize()}
       {renderAlign()}
       {renderConnector()}

@@ -32,6 +32,7 @@ export type NewObjectInput = {
   points?: number[]
   wire?: WireKind
   parentId?: string
+  crop?: number[]
   x: number
   y: number
   w?: number
@@ -43,7 +44,10 @@ export type NewObjectInput = {
 }
 
 export type ObjectChanges = Partial<
-  Pick<BoardObject, 'x' | 'y' | 'w' | 'h' | 'text' | 'style' | 'z' | 'routing' | 'arrows' | 'src'>
+  Pick<
+    BoardObject,
+    'x' | 'y' | 'w' | 'h' | 'text' | 'style' | 'z' | 'routing' | 'arrows' | 'src' | 'crop'
+  >
 >
 
 export type ObjectPatch = {
@@ -71,6 +75,7 @@ const buildObject = (input: NewObjectInput, userId: string): BoardObject => {
     points: input.type === 'stroke' ? input.points : undefined,
     wire: wire?.kind,
     parentId: input.parentId,
+    crop: input.type === 'image' ? input.crop : undefined,
     x: input.x,
     y: input.y,
     w: input.w ?? defaults.w,

@@ -48,6 +48,16 @@ export class CanvasUiStore {
 
   isTemplateGalleryOpen = false
 
+  isShortcutsOpen = false
+
+  isFindOpen = false
+
+  findQuery = ''
+
+  findIndex = 0
+
+  cropId: string | null = null
+
   notice: string | null = null
 
   noticeAction: NoticeAction | null = null
@@ -144,6 +154,41 @@ export class CanvasUiStore {
 
   setPenMode(mode: PenMode) {
     this.penMode = mode
+  }
+
+  openShortcuts() {
+    this.isShortcutsOpen = true
+  }
+
+  closeShortcuts() {
+    this.isShortcutsOpen = false
+  }
+
+  openFind() {
+    this.isFindOpen = true
+  }
+
+  closeFind() {
+    this.isFindOpen = false
+    this.findQuery = ''
+    this.findIndex = 0
+  }
+
+  setFindQuery(query: string) {
+    this.findQuery = query
+    this.findIndex = 0
+  }
+
+  setFindIndex(index: number) {
+    this.findIndex = index
+  }
+
+  openCrop(objectId: string) {
+    this.cropId = objectId
+  }
+
+  closeCrop() {
+    this.cropId = null
   }
 
   openTemplateGallery() {

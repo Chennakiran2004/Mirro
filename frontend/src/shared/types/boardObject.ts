@@ -63,6 +63,7 @@ export type ObjectStyle = {
   textAlign?: TextAlign
   strokeWidth?: number
   opacity?: number
+  color?: string
 }
 
 export type ConnectorEnd = {
@@ -81,6 +82,7 @@ export type BoardObject = {
   points?: number[]
   wire?: WireKind
   parentId?: string
+  crop?: number[]
   x: number
   y: number
   w: number

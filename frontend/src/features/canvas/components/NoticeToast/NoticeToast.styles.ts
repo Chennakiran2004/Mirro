@@ -17,6 +17,10 @@ export const Toast = styled.div`
   box-shadow: ${({ theme }) => theme.shadows.hard};
   font-size: ${({ theme }) => theme.fontSizes.md};
   font-weight: ${({ theme }) => theme.fontWeights.medium};
+
+  ${({ theme }) => theme.media.phone} {
+    bottom: 124px;
+  }
 `
 
 export const CloseButton = styled.button`

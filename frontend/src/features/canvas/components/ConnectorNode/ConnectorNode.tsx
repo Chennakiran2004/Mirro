@@ -39,6 +39,10 @@ export const ConnectorNode = observer((props: ConnectorNodeProps) => {
     session.handleObjectPress(id, event.evt.shiftKey)
   }
 
+  const handleTouch = () => {
+    session.handleObjectPress(id, false)
+  }
+
   const handleDoubleClick = () => {
     session.startEditing(id)
   }
@@ -59,7 +63,9 @@ export const ConnectorNode = observer((props: ConnectorNodeProps) => {
       pointerAtEnding={arrows === 'end' || arrows === 'both'}
       hitStrokeWidth={14}
       onMouseDown={handlePress}
+      onTouchStart={handleTouch}
       onDblClick={handleDoubleClick}
+      onDblTap={handleDoubleClick}
     />
   )
 
@@ -77,7 +83,9 @@ export const ConnectorNode = observer((props: ConnectorNodeProps) => {
           node?.offsetY(node.height() / 2)
         }}
         onMouseDown={handlePress}
+        onTouchStart={handleTouch}
         onDblClick={handleDoubleClick}
+        onDblTap={handleDoubleClick}
       >
         <Tag fill={theme.colors.paper} cornerRadius={3} />
         <Text

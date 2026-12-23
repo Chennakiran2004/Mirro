@@ -1,10 +1,19 @@
 import { makeAutoObservable, runInAction } from 'mobx'
 
-import { getErrorMessage } from '@/shared/lib/apiClient'
+import { getErrorMessage, getErrorStatus } from '@/shared/lib/apiClient'
 import type { BoardRole } from '@/shared/types/boardRole'
 
 import { boardsService } from '../services/boardsService'
-import type { AccessRequest, BoardMember, ShareLink } from '../services/boardsService'
+import type {
+  AccessRequest,
+  BoardMember,
+  InviteResult,
+  PendingInvite,
+  ShareLink,
+} from '../services/boardsService'
+
+export type InviteNotice =
+  { kind: 'added'; name: string; emailSent: boolean } | { kind: 'invited'; invite: InviteResult }
 
 export class ShareStore {
   members: BoardMember[] = []
@@ -12,6 +21,10 @@ export class ShareStore {
   links: ShareLink[] = []
 
   requests: AccessRequest[] = []
+
+  invites: PendingInvite[] = []
+
+  inviteNotice: InviteNotice | null = null
 
   isLoading = false
 
@@ -29,16 +42,18 @@ export class ShareStore {
     this.isLoading = true
 
     await this.run(async () => {
-      const [members, links, requests] = await Promise.all([
+      const [members, links, requests, invites] = await Promise.all([
         boardsService.listMembers(this.boardId),
         boardsService.listShareLinks(this.boardId),
         boardsService.listRequests(this.boardId),
+        boardsService.listInvites(this.boardId),
       ])
 
       runInAction(() => {
         this.members = members
         this.links = links
         this.requests = requests
+        this.invites = invites
       })
     })
 
@@ -48,12 +63,50 @@ export class ShareStore {
   }
 
   addMember(email: string, role: BoardRole) {
+    this.inviteNotice = null
+
     return this.run(async () => {
-      const member = await boardsService.addMember(this.boardId, email, role)
+      try {
+        const { member, emailSent } = await boardsService.addMember(this.boardId, email, role)
+
+        runInAction(() => {
+          this.members = [...this.members.filter((current) => current.id !== member.id), member]
+          this.inviteNotice = { kind: 'added', name: member.name, emailSent }
+        })
+      } catch (error) {
+        if (getErrorStatus(error) !== 404) {
+          throw error
+        }
+
+        await this.inviteByEmail(email, role)
+      }
+    })
+  }
+
+  cancelInvite(email: string) {
+    return this.run(async () => {
+      await boardsService.cancelInvite(this.boardId, email).catch((error: unknown) => {
+        if (getErrorStatus(error) !== 404) {
+          throw error
+        }
+      })
 
       runInAction(() => {
-        this.members = [...this.members.filter((current) => current.id !== member.id), member]
+        this.invites = this.invites.filter((invite) => invite.email !== email)
+
+        if (this.inviteNotice?.kind === 'invited' && this.inviteNotice.invite.email === email) {
+          this.inviteNotice = null
+        }
       })
+    })
+  }
+
+  private async inviteByEmail(email: string, role: BoardRole) {
+    const invite = await boardsService.createInvite(this.boardId, email, role)
+
+    runInAction(() => {
+      this.invites = [...this.invites.filter((current) => current.email !== invite.email), invite]
+      this.inviteNotice = { kind: 'invited', invite }
     })
   }
 

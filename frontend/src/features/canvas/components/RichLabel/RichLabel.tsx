@@ -14,6 +14,7 @@ type RichLabelProps = {
   width: number
   height: number
   fontSize: number
+  color: string
   align: TextAlign
   canToggle: boolean
   onToggle: (lineIndex: number) => void
@@ -26,7 +27,7 @@ const badgeOffset = 11
 const badgeWidth = 54
 
 export const RichLabel = (props: RichLabelProps) => {
-  const { text, width, height, fontSize, align, canToggle, onToggle } = props
+  const { text, width, height, fontSize, color, align, canToggle, onToggle } = props
 
   const theme = useTheme()
 
@@ -41,7 +42,7 @@ export const RichLabel = (props: RichLabelProps) => {
   const boxSize = fontSize * 0.82
   const boxTop = (layout.lineHeight - boxSize) / 2
 
-  const handleToggle = (event: KonvaEventObject<MouseEvent>, lineIndex: number) => {
+  const handleToggle = (event: KonvaEventObject<Event>, lineIndex: number) => {
     event.cancelBubble = true
     onToggle(lineIndex)
   }
@@ -51,7 +52,7 @@ export const RichLabel = (props: RichLabelProps) => {
       x={row.markerX + fontSize * 0.4}
       y={row.y + layout.lineHeight / 2}
       radius={fontSize * 0.16}
-      fill={theme.colors.ink}
+      fill={color}
       listening={false}
     />
   )
@@ -98,6 +99,7 @@ export const RichLabel = (props: RichLabelProps) => {
         hitStrokeWidth={8}
         listening={canToggle}
         onClick={(event) => handleToggle(event, row.sourceLine)}
+        onTap={(event) => handleToggle(event, row.sourceLine)}
       />
       {renderTick(row)}
     </>
@@ -126,7 +128,8 @@ export const RichLabel = (props: RichLabelProps) => {
           fontSize={fontSize}
           fontStyle={toFontStyle(run)}
           textDecoration={run.strike ? 'line-through' : ''}
-          fill={run.strike ? theme.colors.muted : theme.colors.ink}
+          fill={color}
+          opacity={run.strike ? 0.6 : 1}
           listening={false}
         />
       ))}

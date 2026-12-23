@@ -26,6 +26,8 @@ import {
   voteKey,
   votesPerUser,
 } from '../services/facilitation'
+import { applyCropToBox, readCrop } from '../services/imageCrop'
+import type { CropRect } from '../services/imageCrop'
 import { imageService } from '../services/imageService'
 import {
   branchFillFor,
@@ -43,6 +45,8 @@ import {
 import { toggleCheck } from '../services/richText'
 import { buildStroke, highlighterOpacity, highlighterWidthFactor } from '../services/penCatalog'
 import type { DraftStroke } from '../services/penCatalog'
+import { findMatches, stepIndex } from '../services/boardSearch'
+import type { ExportFormat } from '../services/exportImage'
 import { getErrorMessage, getErrorStatus } from '@/shared/lib/apiClient'
 import type { Point, Rect } from '../services/geometry'
 import {
@@ -84,7 +88,7 @@ type BoardSessionOptions = {
 
 type ServerEventListener = (event: string) => void
 
-export type BoardExporter = (region: Rect) => Promise<void>
+export type BoardExporter = (region: Rect, format: ExportFormat) => Promise<void>
 
 type DragState = {
   anchorId: string
@@ -430,11 +434,54 @@ export class BoardSession {
     this.ui.centerOn({ x: object.x + object.w / 2, y: object.y + object.h / 2 })
   }
 
+  get findMatchIds() {
+    return this.ui.isFindOpen ? findMatches(this.objects.all(), this.ui.findQuery) : []
+  }
+
+  get findActiveId() {
+    return this.findMatchIds[this.ui.findIndex] ?? null
+  }
+
+  get findPosition() {
+    return this.findMatchIds.length === 0 ? 0 : this.ui.findIndex + 1
+  }
+
+  isDimmedByFind(objectId: string) {
+    return this.ui.findQuery.trim() !== '' && !this.findMatchIds.includes(objectId)
+  }
+
+  openFind() {
+    this.ui.stopEditing()
+    this.ui.openFind()
+  }
+
+  closeFind() {
+    this.ui.closeFind()
+  }
+
+  setFindQuery(query: string) {
+    this.ui.setFindQuery(query)
+    this.showFindMatch()
+  }
+
+  stepFind(direction: 1 | -1) {
+    this.ui.setFindIndex(stepIndex(this.ui.findIndex, this.findMatchIds.length, direction))
+    this.showFindMatch()
+  }
+
+  private showFindMatch() {
+    const object = this.findActiveId ? this.objects.get(this.findActiveId) : undefined
+
+    if (object) {
+      this.ui.centerOn({ x: object.x + object.w / 2, y: object.y + object.h / 2 })
+    }
+  }
+
   registerExporter(exporter: BoardExporter | null) {
     this.exporter = exporter
   }
 
-  async exportImage() {
+  async exportImage(format: ExportFormat = 'png') {
     const region = this.contentBounds
 
     if (!region || !this.exporter || this.isExporting) {
@@ -445,7 +492,7 @@ export class BoardSession {
     this.isExporting = true
 
     try {
-      await this.exporter(region)
+      await this.exporter(region, format)
     } finally {
       runInAction(() => {
         this.isExporting = false
@@ -598,7 +645,11 @@ export class BoardSession {
       return
     }
 
-    patchBoardObjects(this.doc, [{ id: objectId, changes: { src } }], this.userId)
+    patchBoardObjects(
+      this.doc,
+      [{ id: objectId, changes: { src, crop: [0, 0, 1, 1] } }],
+      this.userId,
+    )
     this.undoManager.stopCapturing()
   }
 
@@ -1066,6 +1117,19 @@ export class BoardSession {
     this.undoManager.stopCapturing()
   }
 
+  cropImage(objectId: string, crop: CropRect) {
+    const image = this.objects.get(objectId)
+
+    if (!this.canEdit || !image || image.type !== 'image') {
+      return
+    }
+
+    const box = applyCropToBox(image, readCrop(image.crop), crop)
+
+    patchBoardObjects(this.doc, [{ id: objectId, changes: { ...box, crop } }], this.userId)
+    this.undoManager.stopCapturing()
+  }
+
   applyConnectorOptions(changes: Pick<ObjectChanges, 'routing' | 'arrows'>) {
     const connectors = this.selectedObjects.filter((object) => object.type === 'connector')
 
@@ -1245,6 +1309,7 @@ export class BoardSession {
       src: object.src,
       points: object.points,
       wire: object.wire,
+      crop: object.crop,
       x: object.x + pasteOffset,
       y: object.y + pasteOffset,
       w: object.w,

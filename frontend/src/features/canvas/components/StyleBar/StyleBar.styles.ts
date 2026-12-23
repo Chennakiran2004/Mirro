@@ -15,6 +15,12 @@ export const Bar = styled.div.attrs<{ $left: number; $top: number }>(({ $left, $
   border-radius: ${({ theme }) => theme.radii.md};
   box-shadow: ${({ theme }) => theme.shadows.hard};
   white-space: nowrap;
+
+  ${({ theme }) => theme.media.phone} {
+    max-width: calc(100% - ${({ theme }) => theme.space.lg});
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 `
 
 export const Group = styled.div`

@@ -15,6 +15,14 @@ export const Bar = styled.div`
   box-shadow: ${({ theme }) => theme.shadows.hard};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
+
+  ${({ theme }) => theme.media.phone} {
+    right: ${({ theme }) => theme.space.sm};
+    top: ${({ theme }) => theme.space.sm};
+    max-width: calc(100% - ${({ theme }) => theme.space.lg});
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 `
 
 export const Section = styled.div`

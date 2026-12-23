@@ -59,6 +59,7 @@ export const objectStyleSchema = z.object({
   textAlign: z.enum(['left', 'center', 'right']).optional(),
   strokeWidth: z.number().positive().max(64).optional(),
   opacity: z.number().min(0).max(1).optional(),
+  color: z.string().max(32).optional(),
 })
 
 export const connectorEndSchema = z.object({
@@ -77,6 +78,7 @@ export const boardObjectSchema = z.object({
   points: z.array(z.number()).max(maxStrokeValues).optional(),
   wire: z.enum(wireKinds).optional(),
   parentId: z.string().min(1).max(80).optional(),
+  crop: z.array(z.number().min(0).max(1)).length(4).optional(),
   x: z.number(),
   y: z.number(),
   w: z.number().nonnegative(),

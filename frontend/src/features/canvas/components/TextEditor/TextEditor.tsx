@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite'
 import { useEffect, useRef } from 'react'
-import type { CSSProperties, FormEvent, KeyboardEvent } from 'react'
+import type { CSSProperties, KeyboardEvent } from 'react'
 import { useTheme } from 'styled-components'
 
 import type { BoardObject } from '@/shared/types/boardObject'
@@ -9,14 +9,7 @@ import { useBoardSession } from '../../providers/BoardSessionProvider'
 import { routeConnector } from '../../services/connectorRoute'
 import { worldToScreen } from '../../services/geometry'
 import { isMindNode } from '../../services/mindMap'
-import {
-  continueList,
-  expandShorthand,
-  toggleLinePrefix,
-  wrapSelection,
-} from '../../services/richText'
-import type { InlineMarker, LinePrefix, TextEdit } from '../../services/richText'
-import { FormatBar } from '../FormatBar'
+import { RichNoteEditor } from '../RichNoteEditor'
 
 import { Editor } from './TextEditor.styles'
 
@@ -33,8 +26,6 @@ const centeredTypes = ['rect', 'ellipse', 'shape']
 const formatBarHeight = 44
 
 const formatBarGap = 10
-
-const formatShortcuts: Record<string, InlineMarker> = { b: '**', i: '*' }
 
 export const TextEditor = observer(() => {
   const theme = useTheme()
@@ -66,48 +57,6 @@ export const TextEditor = observer(() => {
 
   const isRich = object.type === 'sticky'
 
-  const readEdit = (editor: HTMLTextAreaElement): TextEdit => ({
-    value: editor.value,
-    start: editor.selectionStart,
-    end: editor.selectionEnd,
-  })
-
-  const applyEdit = (edit: TextEdit | null) => {
-    const editor = editorRef.current
-
-    if (!editor || !edit) {
-      return false
-    }
-
-    editor.value = edit.value
-    editor.setSelectionRange(edit.start, edit.end)
-    editor.focus()
-
-    return true
-  }
-
-  const handleWrap = (marker: InlineMarker) => {
-    const editor = editorRef.current
-
-    if (editor) {
-      applyEdit(wrapSelection(readEdit(editor), marker))
-    }
-  }
-
-  const handlePrefix = (prefix: LinePrefix) => {
-    const editor = editorRef.current
-
-    if (editor) {
-      applyEdit(toggleLinePrefix(readEdit(editor), prefix))
-    }
-  }
-
-  const handleInput = (event: FormEvent<HTMLTextAreaElement>) => {
-    if (isRich) {
-      applyEdit(expandShorthand(readEdit(event.currentTarget)))
-    }
-  }
-
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation()
 
@@ -131,27 +80,6 @@ export const TextEditor = observer(() => {
       }
 
       return
-    }
-
-    if (!isRich) {
-      return
-    }
-
-    const marker = hasCommandKey ? formatShortcuts[event.key.toLowerCase()] : undefined
-
-    if (marker) {
-      event.preventDefault()
-      handleWrap(marker)
-
-      return
-    }
-
-    if (
-      event.key === 'Enter' &&
-      !event.shiftKey &&
-      applyEdit(continueList(readEdit(event.currentTarget)))
-    ) {
-      event.preventDefault()
     }
   }
 
@@ -207,6 +135,7 @@ export const TextEditor = observer(() => {
       fontWeight: isFrame ? 600 : 400,
       textAlign:
         current.style.textAlign ?? (centeredTypes.includes(current.type) ? 'center' : 'left'),
+      color: current.style.color ?? theme.colors.ink,
       background: isFilled ? (current.style.fill ?? theme.colors.paper) : theme.colors.paper,
       transform: `scale(${viewport.zoom})`,
     }
@@ -220,34 +149,26 @@ export const TextEditor = observer(() => {
       defaultValue={object.text}
       style={buildStyle(object)}
       onBlur={commit}
-      onInput={handleInput}
       onKeyDown={handleKeyDown}
     />
   )
 
-  const renderFormatBar = () => {
-    if (!isRich) {
-      return null
-    }
-
+  const renderRichEditor = () => {
     const origin = worldToScreen({ x: object.x, y: object.y }, viewport)
     const above = origin.y - formatBarHeight - formatBarGap
     const below = origin.y + object.h * viewport.zoom + formatBarGap
 
     return (
-      <FormatBar
-        left={origin.x}
-        top={above >= formatBarGap ? above : below}
-        onWrap={handleWrap}
-        onPrefix={handlePrefix}
+      <RichNoteEditor
+        key={editingId}
+        text={object.text}
+        style={buildStyle(object)}
+        barLeft={origin.x}
+        barTop={above >= formatBarGap ? above : below}
+        onCommit={(text) => session.commitText(editingId, text)}
       />
     )
   }
 
-  return (
-    <>
-      {renderFormatBar()}
-      {renderEditor()}
-    </>
-  )
+  return isRich ? renderRichEditor() : renderEditor()
 })

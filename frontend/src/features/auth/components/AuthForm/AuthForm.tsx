@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { Button, TextField } from '@/shared/components'
 
@@ -40,6 +41,8 @@ export const AuthForm = observer((props: AuthFormProps) => {
   const { mode, onSuccess } = props
 
   const authStore = useAuthStore()
+
+  const location = useLocation()
 
   const { error, isSubmitting, clearError } = authStore
 
@@ -121,7 +124,10 @@ export const AuthForm = observer((props: AuthFormProps) => {
 
   const renderFooter = () => (
     <Footer>
-      {text.footer} <FooterLink to={text.footerPath}>{text.footerLink}</FooterLink>
+      {text.footer}{' '}
+      <FooterLink to={text.footerPath} state={location.state}>
+        {text.footerLink}
+      </FooterLink>
     </Footer>
   )
 

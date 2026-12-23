@@ -6,7 +6,7 @@ import { Avatar, Button, Dialog, TextField } from '@/shared/components'
 import { assignableRoles, roleLabels } from '@/shared/types/boardRole'
 import type { BoardRole } from '@/shared/types/boardRole'
 
-import type { AccessRequest, BoardMember } from '../../services/boardsService'
+import type { AccessRequest, BoardMember, PendingInvite } from '../../services/boardsService'
 import { ShareStore } from '../../store/ShareStore'
 
 import {
@@ -20,6 +20,8 @@ import {
   LinkField,
   LinkRow,
   List,
+  NoticeBox,
+  PendingTag,
   Primary,
   RequestActions,
   RequestCard,
@@ -36,6 +38,7 @@ import {
 
 type ShareDialogProps = {
   boardId: string
+  subscribeToChanges?: (onChange: () => void) => () => void
   onClose: () => void
 }
 
@@ -43,16 +46,19 @@ const buildLinkUrl = (boardId: string, token: string) =>
   `${window.location.origin}/board/${boardId}?share=${token}`
 
 export const ShareDialog = observer((props: ShareDialogProps) => {
-  const { boardId, onClose } = props
+  const { boardId, subscribeToChanges, onClose } = props
 
   const [store] = useState(() => new ShareStore(boardId))
   const [email, setEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<BoardRole>('EDITOR')
   const [isCopied, setIsCopied] = useState(false)
+  const [copiedInvite, setCopiedInvite] = useState<string | null>(null)
 
   useEffect(() => {
     void store.load()
   }, [store])
+
+  useEffect(() => subscribeToChanges?.(() => void store.load()), [store, subscribeToChanges])
 
   const { viewLink } = store
 
@@ -78,6 +84,65 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
     await navigator.clipboard.writeText(buildLinkUrl(boardId, viewLink.token))
 
     setIsCopied(true)
+  }
+
+  const handleCopyInvite = async (invite: PendingInvite) => {
+    await navigator.clipboard.writeText(invite.link)
+
+    setCopiedInvite(invite.email)
+  }
+
+  const renderInviteLink = (invite: PendingInvite) => (
+    <LinkRow>
+      <LinkField aria-label="Invite link" readOnly value={invite.link} />
+      <Button variant="outline" onClick={() => void handleCopyInvite(invite)}>
+        {copiedInvite === invite.email ? 'Copied' : 'Copy link'}
+      </Button>
+    </LinkRow>
+  )
+
+  const renderInviteNotice = () => {
+    const notice = store.inviteNotice
+
+    if (!notice) {
+      return null
+    }
+
+    if (notice.kind === 'added') {
+      return (
+        <NoticeBox role="status">
+          <Primary>{notice.name} now has access.</Primary>
+          <Hint>
+            {notice.emailSent
+              ? 'An email with the board link is on its way.'
+              : 'No email was sent, so tell them yourself.'}
+          </Hint>
+        </NoticeBox>
+      )
+    }
+
+    const { invite } = notice
+
+    if (invite.emailSent) {
+      return (
+        <NoticeBox role="status">
+          <Primary>Invite emailed to {invite.email}.</Primary>
+          <Hint>They get access when they open the link and sign up with this email.</Hint>
+        </NoticeBox>
+      )
+    }
+
+    return (
+      <NoticeBox role="status">
+        <Primary>The invite for {invite.email} is saved, but the email was not sent.</Primary>
+        <Hint>
+          {invite.emailProblem === 'not_configured'
+            ? 'Email is not set up on this server. Send them this link yourself:'
+            : 'The mail service refused it. Send them this link yourself:'}
+        </Hint>
+        {renderInviteLink(invite)}
+      </NoticeBox>
+    )
   }
 
   const renderRoleOptions = () =>
@@ -110,7 +175,11 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
         </RoleSelect>
         <Button type="submit">Invite</Button>
       </InviteForm>
-      <Hint>Only people you invite or approve can edit. They need a Mirro account.</Hint>
+      <Hint>
+        Only people you invite or approve can edit. Someone without a Mirro account gets an email
+        with a link to sign up.
+      </Hint>
+      {renderInviteNotice()}
     </Section>
   )
 
@@ -189,10 +258,32 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
     </Row>
   )
 
+  const renderPending = (invite: PendingInvite) => (
+    <Row key={invite.email}>
+      <Avatar name={invite.email} color="#E9E9E9" />
+      <RowText>
+        <Primary>{invite.email}</Primary>
+        <Secondary>
+          Invited as {roleLabels[invite.role].toLowerCase()}, waiting for sign-up
+        </Secondary>
+      </RowText>
+      <PendingTag>Pending</PendingTag>
+      <TextButton type="button" onClick={() => void handleCopyInvite(invite)}>
+        {copiedInvite === invite.email ? 'Copied' : 'Copy link'}
+      </TextButton>
+      <TextButton type="button" onClick={() => void store.cancelInvite(invite.email)}>
+        Cancel invite
+      </TextButton>
+    </Row>
+  )
+
   const renderMembers = () => (
     <Section>
       <SectionTitle>People with access</SectionTitle>
-      <List>{store.members.map(renderMember)}</List>
+      <List>
+        {store.members.map(renderMember)}
+        {store.invites.map(renderPending)}
+      </List>
     </Section>
   )
 

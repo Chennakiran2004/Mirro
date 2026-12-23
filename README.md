@@ -25,6 +25,11 @@ A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.m
 - Voting rounds and a shared countdown timer for workshops
 - Sharing by invite: the owner approves each editor, others can request access, and a link can allow view-only access
 - Template gallery: 14 ready-made layouts in five categories with search, start a board from a template, add one to free space on an existing board, and save your own
+- Works on phones and tablets: one finger draws or drags, two fingers pinch to zoom, tools sit in a bar at the bottom
+- Keyboard shortcut list (press ?) and find on board (Ctrl+F)
+- Notes show bold, bullets and checkboxes while you type; text colour in the style bar
+- Crop images without losing the original; export the board as PNG or PDF
+- Email invites through Resend for people who do not have an account yet
 - Board templates for a retrospective, a brainstorm and a kanban board
 - Export the whole board as a PNG image
 
@@ -121,6 +126,8 @@ npm run db:generate
 npm run db:migrate
 npm run dev
 ```
+
+Email invites are optional. To turn them on, set `GMAIL_USER` and `GMAIL_APP_PASSWORD` (a Google app password, not your normal password) in `backend/.env`, or set `RESEND_API_KEY` if you have a verified domain at resend.com. Without a key, the share dialog shows a link to send yourself.
 
 Start the AI service in a second terminal. It uses a free mock provider until you set an OpenAI key in `ai/.env`:
 

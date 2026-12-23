@@ -14,6 +14,15 @@ export const Panel = styled.aside`
   border: ${({ theme }) => theme.borders.ink};
   border-radius: ${({ theme }) => theme.radii.md};
   box-shadow: ${({ theme }) => theme.shadows.hard};
+
+  ${({ theme }) => theme.media.phone} {
+    inset: 0;
+    width: 100%;
+    max-width: 100%;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
 `
 
 export const Header = styled.div`

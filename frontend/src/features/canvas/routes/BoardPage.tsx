@@ -9,7 +9,7 @@ import { CommentsPanel } from '@/features/comments'
 import { HistoryPanel } from '@/features/history'
 import { NotificationBell } from '@/features/notifications'
 import { TemplateGallery } from '@/features/templates'
-import { Button, TopBar } from '@/shared/components'
+import { Button, OverflowMenu, TopBar } from '@/shared/components'
 import { roleLabels } from '@/shared/types/boardRole'
 
 import { BoardStage } from '../components/BoardStage'
@@ -19,13 +19,23 @@ import { ConnectionBadge } from '../components/ConnectionBadge'
 import { HistoryControl } from '../components/HistoryControl'
 import { PanelToggle } from '../components/PanelToggle'
 import { PresenceList } from '../components/PresenceList'
+import { ShortcutsDialog } from '../components/ShortcutsDialog'
+import { CropDialog } from '../components/CropDialog'
 import { TemplatesButton } from '../components/TemplatesButton'
 import { StyleBar } from '../components/StyleBar'
 import { ToolRail } from '../components/ToolRail'
 import { ZoomControl } from '../components/ZoomControl'
 import { useBoardSession } from '../providers/BoardSessionProvider'
 
-import { Notice, NoticeButton, NoticeLink, Page, RequestBadge, Workspace } from './BoardPage.styles'
+import {
+  Notice,
+  NoticeButton,
+  NoticeLink,
+  Page,
+  PhoneHistory,
+  RequestBadge,
+  Workspace,
+} from './BoardPage.styles'
 
 const commentsChangedEvent = 'comments:changed'
 
@@ -64,6 +74,16 @@ export const BoardPage = observer((props: BoardPageProps) => {
     (onChange: () => void) =>
       session.onServerEvent((event) => {
         if (event === commentsChangedEvent) {
+          onChange()
+        }
+      }),
+    [session],
+  )
+
+  const subscribeToAccessChanges = useCallback(
+    (onChange: () => void) =>
+      session.onServerEvent((event) => {
+        if (event === accessChangedEvent) {
           onChange()
         }
       }),
@@ -217,6 +237,18 @@ export const BoardPage = observer((props: BoardPageProps) => {
     return <HistoryControl />
   }
 
+  const renderPhoneHistory = () => {
+    if (!session.canEdit) {
+      return null
+    }
+
+    return (
+      <PhoneHistory>
+        <HistoryControl />
+      </PhoneHistory>
+    )
+  }
+
   const renderShareButton = () => {
     if (!session.isOwner) {
       return null
@@ -235,17 +267,19 @@ export const BoardPage = observer((props: BoardPageProps) => {
 
   const renderActions = () => (
     <>
-      <ConnectionBadge />
-      <PresenceList />
-      {renderHistoryControl()}
-      {renderTemplatesButton()}
-      {renderAiToggle()}
-      <PanelToggle panel="comments" label="Comments" />
-      <PanelToggle panel="history" label="History" />
-      <ExportButton />
+      <OverflowMenu label="More actions">
+        <ConnectionBadge />
+        <PresenceList />
+        {renderHistoryControl()}
+        {renderTemplatesButton()}
+        {renderAiToggle()}
+        <PanelToggle panel="comments" label="Comments" />
+        <PanelToggle panel="history" label="History" />
+        <ExportButton />
+        <NotificationBell isSignedIn={authStore.isSignedIn} />
+        <UserMenu showBoardsLink={authStore.isGuest} />
+      </OverflowMenu>
       {renderShareButton()}
-      <NotificationBell isSignedIn={authStore.isSignedIn} />
-      <UserMenu showBoardsLink={authStore.isGuest} />
     </>
   )
 
@@ -356,7 +390,13 @@ export const BoardPage = observer((props: BoardPageProps) => {
       )
     }
 
-    return <ShareDialog boardId={session.boardId} onClose={handleShareClosed} />
+    return (
+      <ShareDialog
+        boardId={session.boardId}
+        subscribeToChanges={subscribeToAccessChanges}
+        onClose={handleShareClosed}
+      />
+    )
   }
 
   return (
@@ -372,11 +412,14 @@ export const BoardPage = observer((props: BoardPageProps) => {
         <ToolRail />
         <StyleBar />
         <ZoomControl />
+        {renderPhoneHistory()}
         {renderNotice()}
         {renderPanel()}
       </Workspace>
       {renderShareDialog()}
       {renderTemplateGallery()}
+      <ShortcutsDialog />
+      <CropDialog />
     </Page>
   )
 })

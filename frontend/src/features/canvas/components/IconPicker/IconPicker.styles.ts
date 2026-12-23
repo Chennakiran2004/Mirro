@@ -13,6 +13,17 @@ export const Popover = styled.div`
   background: ${({ theme }) => theme.colors.ink};
   border-radius: ${({ theme }) => theme.radii.md};
   box-shadow: ${({ theme }) => theme.shadows.hard};
+
+  ${({ theme }) => theme.media.phone} {
+    position: fixed;
+    left: ${({ theme }) => theme.space.sm};
+    right: ${({ theme }) => theme.space.sm};
+    top: auto;
+    bottom: 68px;
+    width: auto;
+    max-height: 50vh;
+    overflow-y: auto;
+  }
 `
 
 export const SearchInput = styled.input`

@@ -56,6 +56,9 @@ export const theme = {
   shadows: {
     hard: '3px 3px 0 #111111',
   },
+  media: {
+    phone: '@media (max-width: 720px)',
+  },
   sizes: {
     topBar: '56px',
     control: '44px',

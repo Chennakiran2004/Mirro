@@ -29,6 +29,7 @@ const handleCommandKey = (session: BoardSession, event: KeyboardEvent) => {
     d: session.duplicateSelected,
     z: event.shiftKey ? session.redo : session.undo,
     y: session.redo,
+    f: session.openFind,
   }
 
   const command = commands[key]
@@ -49,7 +50,15 @@ const handlePlainKey = (session: BoardSession, event: KeyboardEvent) => {
     return
   }
 
+  if (event.key === '?') {
+    event.preventDefault()
+    session.ui.openShortcuts()
+
+    return
+  }
+
   if (event.key === 'Escape') {
+    session.closeFind()
     session.ui.clearSelection()
     session.ui.setActiveTool('select')
     session.ui.closePanel()

@@ -28,6 +28,10 @@ const strokeHitWidth = 18
 
 const voteBadgeRadius = 15
 
+const findRingGap = 6
+
+const dimmedOpacity = 0.25
+
 export const ObjectNode = observer((props: ObjectNodeProps) => {
   const { id } = props
 
@@ -59,6 +63,10 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
 
   const handlePress = (event: KonvaEventObject<MouseEvent>) => {
     session.handleObjectPress(id, event.evt.shiftKey)
+  }
+
+  const handleTouch = () => {
+    session.handleObjectPress(id, false)
   }
 
   const handleDoubleClick = () => {
@@ -108,18 +116,18 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
         fontFamily={theme.fonts.body}
         fontSize={fontSize}
         lineHeight={1.3}
-        fill={theme.colors.ink}
+        fill={current.style.color ?? theme.colors.ink}
         listening={false}
       />
     )
   }
 
-  const handleVote = (event: KonvaEventObject<MouseEvent>) => {
+  const handleVote = (event: KonvaEventObject<Event>) => {
     event.cancelBubble = true
     session.toggleVote(id)
   }
 
-  const keepSelection = (event: KonvaEventObject<MouseEvent>) => {
+  const keepSelection = (event: KonvaEventObject<Event>) => {
     event.cancelBubble = true
   }
 
@@ -141,7 +149,9 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
         name="vote-badge"
         listening={canVote}
         onMouseDown={keepSelection}
+        onTouchStart={keepSelection}
         onClick={handleVote}
+        onTap={handleVote}
       >
         <Circle
           radius={voteBadgeRadius}
@@ -182,6 +192,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
         width={object.w}
         height={object.h}
         fontSize={fontSize}
+        color={object.style.color ?? theme.colors.ink}
         align={object.style.textAlign ?? 'left'}
         canToggle={session.canEdit && ui.activeTool === 'select'}
         onToggle={(lineIndex) => session.toggleCheck(id, lineIndex)}
@@ -275,7 +286,9 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
     />
   )
 
-  const renderImage = () => <ImageNode src={object.src} width={object.w} height={object.h} />
+  const renderImage = () => (
+    <ImageNode src={object.src} crop={object.crop} width={object.w} height={object.h} />
+  )
 
   const renderStroke = () => {
     const width = object.style.strokeWidth ?? 4
@@ -331,7 +344,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
         fontFamily={theme.fonts.body}
         fontSize={fontSize}
         fontStyle="600"
-        fill={theme.colors.muted}
+        fill={object.style.color ?? theme.colors.muted}
       />
     </>
   )
@@ -351,21 +364,44 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
 
   const renderBody = () => renderers[shapeType]()
 
+  const renderFindRing = () => {
+    if (session.findActiveId !== id) {
+      return null
+    }
+
+    return (
+      <Rect
+        x={-findRingGap}
+        y={-findRingGap}
+        width={object.w + findRingGap * 2}
+        height={object.h + findRingGap * 2}
+        stroke={theme.colors.accent}
+        strokeWidth={4}
+        cornerRadius={4}
+        listening={false}
+      />
+    )
+  }
+
   return (
     <Group
       id={id}
       name="board-object"
       x={object.x}
       y={object.y}
+      opacity={session.isDimmedByFind(id) ? dimmedOpacity : 1}
       draggable={isDraggable}
       onMouseDown={handlePress}
+      onTouchStart={handleTouch}
       onDblClick={handleDoubleClick}
+      onDblTap={handleDoubleClick}
       onDragStart={handleDragStart}
       onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
       onTransformEnd={handleTransformEnd}
     >
       {renderBody()}
+      {renderFindRing()}
     </Group>
   )
 })

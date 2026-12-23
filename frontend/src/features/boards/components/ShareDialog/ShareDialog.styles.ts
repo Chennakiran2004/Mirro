@@ -183,3 +183,22 @@ export const LinkField = styled.input`
   font-family: inherit;
   font-size: ${({ theme }) => theme.fontSizes.sm};
 `
+
+export const NoticeBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.space.sm};
+  padding: ${({ theme }) => theme.space.md};
+  background: #fff3ec;
+  border: ${({ theme }) => theme.borders.ink};
+  border-radius: ${({ theme }) => theme.radii.md};
+`
+
+export const PendingTag = styled.span`
+  padding: 2px ${({ theme }) => theme.space.sm};
+  background: ${({ theme }) => theme.colors.sticky.yellow};
+  border: ${({ theme }) => theme.borders.ink};
+  border-radius: ${({ theme }) => theme.radii.pill};
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+`

@@ -6,6 +6,7 @@ import { imageService } from '../../services/imageService'
 
 type ImageNodeProps = {
   src: string | undefined
+  crop?: number[]
   width: number
   height: number
 }
@@ -13,7 +14,7 @@ type ImageNodeProps = {
 type LoadState = 'loading' | 'ready' | 'failed'
 
 export const ImageNode = (props: ImageNodeProps) => {
-  const { src, width, height } = props
+  const { src, crop, width, height } = props
 
   const theme = useTheme()
 
@@ -78,5 +79,19 @@ export const ImageNode = (props: ImageNodeProps) => {
     return renderPlaceholder()
   }
 
-  return <KonvaImage image={image} width={width} height={height} />
+  const [cropX = 0, cropY = 0, cropW = 1, cropH = 1] = crop ?? []
+
+  return (
+    <KonvaImage
+      image={image}
+      width={width}
+      height={height}
+      crop={{
+        x: cropX * image.naturalWidth,
+        y: cropY * image.naturalHeight,
+        width: cropW * image.naturalWidth,
+        height: cropH * image.naturalHeight,
+      }}
+    />
+  )
 }

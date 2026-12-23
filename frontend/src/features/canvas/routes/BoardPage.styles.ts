@@ -30,6 +30,16 @@ export const Notice = styled.div`
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.space.md};
+
+  ${({ theme }) => theme.media.phone} {
+    top: 60px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: calc(100% - ${({ theme }) => theme.space.lg});
+    white-space: normal;
+    text-align: center;
+  }
 `
 
 export const NoticeLink = styled(Link)`
@@ -86,4 +96,19 @@ export const StatusText = styled.p`
   max-width: 420px;
   line-height: 1.5;
   color: ${({ theme }) => theme.colors.muted};
+`
+
+export const PhoneHistory = styled.div`
+  display: none;
+
+  ${({ theme }) => theme.media.phone} {
+    position: absolute;
+    right: ${({ theme }) => theme.space.sm};
+    bottom: 68px;
+    z-index: 5;
+    display: flex;
+    padding: ${({ theme }) => theme.space.xs};
+    background: ${({ theme }) => theme.colors.ink};
+    border-radius: ${({ theme }) => theme.radii.md};
+  }
 `

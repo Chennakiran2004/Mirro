@@ -25,6 +25,18 @@ export type BoardMember = {
   role: BoardRole
 }
 
+export type PendingInvite = {
+  email: string
+  role: BoardRole
+  createdAt: number
+  link: string
+}
+
+export type InviteResult = PendingInvite & {
+  emailSent: boolean
+  emailProblem: 'not_configured' | 'rejected' | null
+}
+
 export type ShareLink = {
   id: string
   token: string
@@ -81,12 +93,35 @@ export const boardsService = {
   },
 
   async addMember(boardId: string, email: string, role: BoardRole) {
-    const response = await apiClient.post<{ member: BoardMember }>(`/boards/${boardId}/members`, {
+    const response = await apiClient.post<{ member: BoardMember; emailSent?: boolean }>(
+      `/boards/${boardId}/members`,
+      { email, role },
+    )
+
+    return { member: response.data.member, emailSent: response.data.emailSent === true }
+  },
+
+  async createInvite(boardId: string, email: string, role: BoardRole) {
+    const response = await apiClient.post<{ invite: InviteResult }>(`/boards/${boardId}/invites`, {
       email,
       role,
     })
 
-    return response.data.member
+    return response.data.invite
+  },
+
+  async listInvites(boardId: string) {
+    const response = await apiClient.get<{ invites: PendingInvite[] }>(`/boards/${boardId}/invites`)
+
+    return response.data.invites
+  },
+
+  async cancelInvite(boardId: string, email: string) {
+    await apiClient.delete(`/boards/${boardId}/invites/${encodeURIComponent(email)}`)
+  },
+
+  async acceptInvite(boardId: string, token: string) {
+    await apiClient.post(`/boards/${boardId}/invites/accept`, { token })
   },
 
   async updateMember(boardId: string, userId: string, role: BoardRole) {

@@ -9,6 +9,8 @@ import type {
   CreateShareLinkInput,
   UpdateMemberInput,
 } from './boards.schema'
+import { invitesService } from '../invites/invites.service'
+
 import { boardsService } from './boards.service'
 
 type BoardParams = {
@@ -59,9 +61,16 @@ export const boardsController = {
   }) satisfies RequestHandler<BoardParams>,
 
   addMember: (async (req, res) => {
-    const member = await boardsService.addMember(req.params.boardId, getBody<AddMemberInput>(res))
+    const input = getBody<AddMemberInput>(res)
+    const member = await boardsService.addMember(req.params.boardId, input)
+    const emailSent = await invitesService.notifyAdded(
+      req.params.boardId,
+      getUserId(res),
+      member.email,
+      member.role,
+    )
 
-    res.status(201).json({ member })
+    res.status(201).json({ member, emailSent })
   }) satisfies RequestHandler<BoardParams>,
 
   updateMember: (async (req, res) => {

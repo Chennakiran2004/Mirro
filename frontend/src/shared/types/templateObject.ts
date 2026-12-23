@@ -6,6 +6,7 @@ type OptionalFields = Partial<
     | 'shape'
     | 'icon'
     | 'wire'
+    | 'crop'
     | 'routing'
     | 'arrows'
     | 'src'

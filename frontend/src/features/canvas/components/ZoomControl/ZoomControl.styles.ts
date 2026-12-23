@@ -11,6 +11,11 @@ export const Control = styled.div`
   background: ${({ theme }) => theme.colors.ink};
   color: ${({ theme }) => theme.colors.onInk};
   border-radius: ${({ theme }) => theme.radii.md};
+
+  ${({ theme }) => theme.media.phone} {
+    left: ${({ theme }) => theme.space.sm};
+    bottom: 68px;
+  }
 `
 
 export const StepButton = styled.button`
@@ -47,4 +52,16 @@ export const LevelButton = styled.button`
   &:hover {
     background: ${({ theme }) => theme.colors.inkHover};
   }
+`
+
+export const HelpButton = styled.button`
+  width: ${({ theme }) => theme.sizes.control};
+  height: ${({ theme }) => theme.sizes.control};
+  border: none;
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: ${({ theme }) => theme.colors.accent};
+  color: ${({ theme }) => theme.colors.onAccent};
+  font-size: 18px;
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  cursor: pointer;
 `

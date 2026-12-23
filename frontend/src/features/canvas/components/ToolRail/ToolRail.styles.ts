@@ -11,10 +11,28 @@ export const Rail = styled.nav`
   padding: ${({ theme }) => theme.space.xs};
   background: ${({ theme }) => theme.colors.ink};
   border-radius: ${({ theme }) => theme.radii.md};
+
+  ${({ theme }) => theme.media.phone} {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    z-index: 6;
+    transform: none;
+    flex-direction: row;
+    padding: ${({ theme }) => theme.space.sm};
+    border-radius: 0;
+    overflow-x: auto;
+  }
 `
 
 export const ToolSlot = styled.div<{ $showTooltip: boolean }>`
   position: relative;
+
+  ${({ theme }) => theme.media.phone} {
+    position: static;
+    flex: none;
+  }
 
   &:hover > span,
   &:focus-within > span {
@@ -40,6 +58,10 @@ export const Tooltip = styled.span`
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   white-space: nowrap;
   pointer-events: none;
+
+  ${({ theme }) => theme.media.phone} {
+    display: none !important;
+  }
 `
 
 export const Shortcut = styled.kbd`

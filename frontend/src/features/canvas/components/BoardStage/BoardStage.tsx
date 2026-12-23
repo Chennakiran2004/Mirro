@@ -1,4 +1,4 @@
-import type Konva from 'konva'
+import Konva from 'konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { observer } from 'mobx-react-lite'
 import { useEffect, useRef, useState } from 'react'
@@ -15,6 +15,7 @@ import { appendPoint, strokeTension } from '../../services/penCatalog'
 import { placeableTools } from '../../services/toolCatalog'
 import { DraftStrokes } from '../DraftStrokes'
 import { FacilitationBar } from '../FacilitationBar'
+import { FindBar } from '../FindBar'
 import { MindControls } from '../MindControls'
 import { NoticeToast } from '../NoticeToast'
 import { ObjectNode } from '../ObjectNode'
@@ -39,6 +40,45 @@ const penPointSpacingPx = 2
 
 const boardObjectName = 'board-object'
 
+const touchMouseGapMs = 700
+
+type Press = {
+  stage: Konva.Stage | null
+  target: unknown
+  clientPoint: Point
+  shiftKey: boolean
+  isTouch: boolean
+  isPanGesture: boolean
+  prevent: () => void
+}
+
+type Pinch = {
+  distance: number
+  center: Point
+}
+
+const measurePinch = (touches: TouchList, container: HTMLElement | null): Pinch => {
+  const bounds = container?.getBoundingClientRect()
+  const [first, second] = [touches[0], touches[1]]
+
+  if (!first || !second) {
+    return { distance: 1, center: { x: 0, y: 0 } }
+  }
+
+  return {
+    distance: Math.max(
+      1,
+      Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY),
+    ),
+    center: {
+      x: (first.clientX + second.clientX) / 2 - (bounds?.left ?? 0),
+      y: (first.clientY + second.clientY) / 2 - (bounds?.top ?? 0),
+    },
+  }
+}
+
+Konva.hitOnDragEnabled = true
+
 export const BoardStage = observer(() => {
   const theme = useTheme()
 
@@ -49,6 +89,8 @@ export const BoardStage = observer(() => {
   const containerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<Konva.Stage>(null)
   const panOriginRef = useRef<Point | null>(null)
+  const lastTouchAtRef = useRef(0)
+  const pinchRef = useRef<Pinch | null>(null)
 
   const [marquee, setMarquee] = useState<Marquee | null>(null)
   const [isSpaceHeld, setIsSpaceHeld] = useState(false)
@@ -77,13 +119,13 @@ export const BoardStage = observer(() => {
   }, [ui])
 
   useEffect(() => {
-    session.registerExporter(async (region) => {
+    session.registerExporter(async (region, format) => {
       await waitForPaint()
 
       const stage = stageRef.current
 
       if (stage) {
-        await exportStageRegion(stage, region, session.ui.viewport, session.boardName)
+        await exportStageRegion(stage, region, session.ui.viewport, session.boardName, format)
       }
     })
 
@@ -94,7 +136,8 @@ export const BoardStage = observer(() => {
 
   useEffect(() => {
     const isTyping = (target: EventTarget | null) =>
-      target instanceof HTMLElement && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')
+      target instanceof HTMLElement &&
+      (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT' || target.isContentEditable)
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.code === 'Space' && !isTyping(event.target)) {
@@ -147,27 +190,34 @@ export const BoardStage = observer(() => {
     ui.panBy(-event.evt.deltaX, -event.evt.deltaY)
   }
 
-  const handleMouseDown = (event: KonvaEventObject<MouseEvent>) => {
-    const stage = event.target.getStage()
-    const isPanGesture = event.evt.button === 1 || isSpaceHeld
+  const beginPress = (press: Press) => {
+    const { stage, target, clientPoint, isTouch } = press
 
-    if (isPanGesture) {
-      panOriginRef.current = { x: event.evt.clientX, y: event.evt.clientY }
+    if (press.isPanGesture) {
+      panOriginRef.current = clientPoint
       setIsPanning(true)
 
       return
     }
 
     const pointer = getWorldPointer(stage)
-    const isEmptyArea = event.target === stage
+    const isEmptyArea = target === stage
 
-    if (!pointer || event.evt.button !== 0) {
+    if (!pointer) {
       return
     }
 
     if (ui.activeTool === 'select') {
+      if (isEmptyArea && isTouch) {
+        ui.clearSelection()
+        panOriginRef.current = clientPoint
+        setIsPanning(true)
+
+        return
+      }
+
       if (isEmptyArea) {
-        setMarquee({ start: pointer, end: pointer, additive: event.evt.shiftKey })
+        setMarquee({ start: pointer, end: pointer, additive: press.shiftKey })
       }
 
       return
@@ -182,7 +232,7 @@ export const BoardStage = observer(() => {
     }
 
     if (ui.activeTool === 'pen') {
-      event.evt.preventDefault()
+      press.prevent()
 
       if (ui.penMode === 'eraser') {
         setIsErasing(true)
@@ -197,7 +247,7 @@ export const BoardStage = observer(() => {
     }
 
     if (ui.activeTool === 'mindmap') {
-      event.evt.preventDefault()
+      press.prevent()
       session.addMindRoot(pointer)
 
       return
@@ -206,26 +256,26 @@ export const BoardStage = observer(() => {
     const objectType = placeableTools[ui.activeTool]
 
     if (objectType) {
-      event.evt.preventDefault()
+      press.prevent()
       session.addObjectAt(objectType, pointer)
     }
   }
 
-  const handleMouseMove = (event: KonvaEventObject<MouseEvent>) => {
+  const movePointer = (stage: Konva.Stage | null, clientPoint: Point) => {
     const panOrigin = panOriginRef.current
-    const worldPointer = getWorldPointer(event.target.getStage())
+    const worldPointer = getWorldPointer(stage)
 
     session.updateCursor(worldPointer)
 
     if (panOrigin) {
-      ui.panBy(event.evt.clientX - panOrigin.x, event.evt.clientY - panOrigin.y)
-      panOriginRef.current = { x: event.evt.clientX, y: event.evt.clientY }
+      ui.panBy(clientPoint.x - panOrigin.x, clientPoint.y - panOrigin.y)
+      panOriginRef.current = clientPoint
 
       return
     }
 
     if (isErasing) {
-      eraseUnderPointer(event.target.getStage())
+      eraseUnderPointer(stage)
 
       return
     }
@@ -239,21 +289,12 @@ export const BoardStage = observer(() => {
       return
     }
 
-    if (!marquee) {
-      return
-    }
-
-    if (worldPointer) {
+    if (marquee && worldPointer) {
       setMarquee({ ...marquee, end: worldPointer })
     }
   }
 
-  const handleMouseLeave = () => {
-    session.updateCursor(null)
-    handleMouseUp()
-  }
-
-  const handleMouseUp = () => {
+  const endPress = () => {
     if (panOriginRef.current) {
       panOriginRef.current = null
       setIsPanning(false)
@@ -290,6 +331,123 @@ export const BoardStage = observer(() => {
     }
 
     setMarquee(null)
+  }
+
+  const cancelPress = (stage: Konva.Stage | null) => {
+    panOriginRef.current = null
+    setIsPanning(false)
+    setIsErasing(false)
+    setDraftPoints(null)
+    setMarquee(null)
+    session.updateDraft(null)
+
+    stage?.find(`.${boardObjectName}`).forEach((node) => {
+      if (node.isDragging()) {
+        node.stopDrag()
+      }
+    })
+  }
+
+  const followsTouch = () => Date.now() - lastTouchAtRef.current < touchMouseGapMs
+
+  const handleMouseDown = (event: KonvaEventObject<MouseEvent>) => {
+    const isPanGesture = event.evt.button === 1 || isSpaceHeld
+
+    if (followsTouch() || (event.evt.button !== 0 && !isPanGesture)) {
+      return
+    }
+
+    beginPress({
+      stage: event.target.getStage(),
+      target: event.target,
+      clientPoint: { x: event.evt.clientX, y: event.evt.clientY },
+      shiftKey: event.evt.shiftKey,
+      isTouch: false,
+      isPanGesture,
+      prevent: () => event.evt.preventDefault(),
+    })
+  }
+
+  const handleMouseMove = (event: KonvaEventObject<MouseEvent>) => {
+    if (!followsTouch()) {
+      movePointer(event.target.getStage(), { x: event.evt.clientX, y: event.evt.clientY })
+    }
+  }
+
+  const handleMouseUp = () => {
+    if (!followsTouch()) {
+      endPress()
+    }
+  }
+
+  const handleMouseLeave = () => {
+    session.updateCursor(null)
+    handleMouseUp()
+  }
+
+  const handleTouchStart = (event: KonvaEventObject<TouchEvent>) => {
+    const stage = event.target.getStage()
+    const { touches } = event.evt
+    const [touch] = touches
+
+    lastTouchAtRef.current = Date.now()
+
+    if (touches.length >= 2) {
+      event.evt.preventDefault()
+      cancelPress(stage)
+      pinchRef.current = measurePinch(touches, containerRef.current)
+
+      return
+    }
+
+    if (touch) {
+      beginPress({
+        stage,
+        target: event.target,
+        clientPoint: { x: touch.clientX, y: touch.clientY },
+        shiftKey: false,
+        isTouch: true,
+        isPanGesture: false,
+        prevent: () => event.evt.preventDefault(),
+      })
+    }
+  }
+
+  const handleTouchMove = (event: KonvaEventObject<TouchEvent>) => {
+    const { touches } = event.evt
+    const [touch] = touches
+    const previous = pinchRef.current
+
+    lastTouchAtRef.current = Date.now()
+
+    if (touches.length >= 2 && previous) {
+      const next = measurePinch(touches, containerRef.current)
+
+      event.evt.preventDefault()
+      ui.zoomAt(next.center, (ui.zoom * next.distance) / previous.distance)
+      ui.panBy(next.center.x - previous.center.x, next.center.y - previous.center.y)
+      pinchRef.current = next
+
+      return
+    }
+
+    if (touch && !previous) {
+      movePointer(event.target.getStage(), { x: touch.clientX, y: touch.clientY })
+    }
+  }
+
+  const handleTouchEnd = (event: KonvaEventObject<TouchEvent>) => {
+    lastTouchAtRef.current = Date.now()
+
+    if (pinchRef.current) {
+      if (event.evt.touches.length === 0) {
+        pinchRef.current = null
+      }
+
+      return
+    }
+
+    endPress()
   }
 
   const resolveCursor = () => {
@@ -387,6 +545,10 @@ export const BoardStage = observer(() => {
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseLeave}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
     >
       <Layer>
         {renderObjects()}
@@ -434,6 +596,7 @@ export const BoardStage = observer(() => {
       <TextEditor />
       <MindControls />
       <FacilitationBar />
+      <FindBar />
       <NoticeToast />
     </Surface>
   )

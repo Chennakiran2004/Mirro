@@ -17,6 +17,7 @@ export const Surface = styled.div.attrs<SurfaceProps>(({ $cell, $offsetX, $offse
   position: absolute;
   inset: 0;
   overflow: hidden;
+  touch-action: none;
   background-color: ${({ theme }) => theme.colors.paper};
   background-image:
     linear-gradient(${({ theme }) => theme.colors.grid} 1px, transparent 1px),

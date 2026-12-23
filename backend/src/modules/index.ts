@@ -1,6 +1,7 @@
 import { Router } from 'express'
 
 import { accessRequestsRoutes } from './accessRequests/accessRequests.routes'
+import { invitesRoutes } from './invites/invites.routes'
 import { aiRoutes } from './ai/ai.routes'
 import { authRoutes } from './auth/auth.routes'
 import { boardsRoutes } from './boards/boards.routes'
@@ -17,6 +18,7 @@ apiRoutes.use('/health', healthRoutes)
 apiRoutes.use(authRoutes)
 apiRoutes.use(boardsRoutes)
 apiRoutes.use(accessRequestsRoutes)
+apiRoutes.use(invitesRoutes)
 apiRoutes.use(objectsRoutes)
 apiRoutes.use(historyRoutes)
 apiRoutes.use(imagesRoutes)

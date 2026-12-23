@@ -15,6 +15,11 @@ const envSchema = z.object({
   AI_INTERNAL_KEY: z.string().min(8).default('dev-internal-key'),
   UPLOADS_DIR: z.string().min(1).default('./uploads'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
+  APP_URL: z.string().url().optional(),
+  RESEND_API_KEY: z.string().default(''),
+  GMAIL_USER: z.string().default(''),
+  GMAIL_APP_PASSWORD: z.string().default(''),
+  MAIL_FROM: z.string().min(3).default('Mirro <onboarding@resend.dev>'),
 })
 
 const parsed = envSchema.safeParse(process.env)
@@ -27,6 +32,11 @@ if (!parsed.success) {
   throw new Error(`Invalid environment configuration\n${details}`)
 }
 
-export const env = parsed.data
+const firstOrigin = parsed.data.CORS_ORIGIN.split(',')[0]?.trim() ?? 'http://localhost:5173'
+
+export const env = {
+  ...parsed.data,
+  APP_URL: (parsed.data.APP_URL ?? firstOrigin).replace(/\/$/, ''),
+}
 
 export type Env = typeof env

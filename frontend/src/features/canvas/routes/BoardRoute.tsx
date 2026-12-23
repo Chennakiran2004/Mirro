@@ -43,6 +43,8 @@ export const BoardRoute = observer(() => {
   const shareToken = searchParams.get('share')
   const requestedPanel = panelNames.find((panel) => panel === searchParams.get('panel')) ?? null
   const requestedTemplate = searchParams.get('template')
+  const inviteToken = searchParams.get('invite')
+  const isSignedIn = authStore.isSignedIn
   const authStatus = authStore.status
   const userId = authStore.user?.id
 
@@ -56,8 +58,13 @@ export const BoardRoute = observer(() => {
     authStorage.setShareToken(shareToken)
     setState({ status: 'loading' })
 
-    boardsService
-      .fetchAccess(boardId)
+    const acceptInvite =
+      inviteToken && isSignedIn
+        ? boardsService.acceptInvite(boardId, inviteToken).catch(() => undefined)
+        : Promise.resolve()
+
+    acceptInvite
+      .then(() => boardsService.fetchAccess(boardId))
       .then((access) => {
         if (isCurrent) {
           setState({ status: 'ready', access })
@@ -83,7 +90,7 @@ export const BoardRoute = observer(() => {
       isCurrent = false
       authStorage.setShareToken(null)
     }
-  }, [boardId, shareToken, authStatus, userId])
+  }, [boardId, shareToken, inviteToken, isSignedIn, authStatus, userId])
 
   const refreshAccess = useCallback(() => {
     if (!boardId) {
@@ -118,6 +125,8 @@ export const BoardRoute = observer(() => {
   if (!boardId) {
     return <Navigate to="/" replace />
   }
+
+  const boardPath = inviteToken ? `/board/${boardId}?invite=${inviteToken}` : `/board/${boardId}`
 
   const renderStatus = (title: string, text: string) => (
     <Page>
@@ -162,7 +171,13 @@ export const BoardRoute = observer(() => {
   }
 
   if (state.status === 'signInRequired') {
-    return <Navigate to="/login" replace state={{ from: `/board/${boardId}` }} />
+    return (
+      <Navigate to={inviteToken ? '/register' : '/login'} replace state={{ from: boardPath }} />
+    )
+  }
+
+  if (state.status === 'denied' && inviteToken && !isSignedIn) {
+    return <Navigate to="/register" replace state={{ from: boardPath }} />
   }
 
   if (state.status === 'denied') {
@@ -173,7 +188,7 @@ export const BoardRoute = observer(() => {
           <RequestAccess
             boardId={boardId}
             canRequest={authStore.isSignedIn}
-            returnPath={`/board/${boardId}`}
+            returnPath={boardPath}
             onGranted={refreshAccess}
           />
         </StatusPage>
