@@ -41,7 +41,7 @@ export const NameBoardDialog = (props: NameBoardDialogProps) => {
         />
         <Hint>You can rename it at any time from the top of the board.</Hint>
         <Actions>
-          <Button type="submit" disabled={isCreating}>
+          <Button type="submit" isLoading={isCreating}>
             Create board
           </Button>
         </Actions>

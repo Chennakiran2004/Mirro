@@ -70,6 +70,16 @@ const edgePointToward = (rect: Rect, target: Point): Point => {
   }
 }
 
+export const draftConnectorPoints = (source: Rect, pointer: Point, target?: Rect): number[] => {
+  const start = edgePointToward(source, target ? centerOf(target) : pointer)
+  const end = target ? edgePointToward(target, centerOf(source)) : pointer
+
+  return [start.x, start.y, end.x, end.y]
+}
+
+export const rectHolds = (rect: Rect, point: Point) =>
+  point.x >= rect.x && point.x <= rect.x + rect.w && point.y >= rect.y && point.y <= rect.y + rect.h
+
 export const connectorPoints = (source: BoardObject, target: BoardObject): number[] => {
   const start = edgePointToward(source, centerOf(target))
   const end = edgePointToward(target, centerOf(source))

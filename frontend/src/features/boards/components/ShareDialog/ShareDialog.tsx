@@ -2,12 +2,12 @@ import { observer } from 'mobx-react-lite'
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 
-import { Avatar, Button, Dialog, TextField } from '@/shared/components'
+import { Avatar, Button, Dialog, Spinner, TextField } from '@/shared/components'
 import { assignableRoles, roleLabels } from '@/shared/types/boardRole'
 import type { BoardRole } from '@/shared/types/boardRole'
 
 import type { AccessRequest, BoardMember, PendingInvite } from '../../services/boardsService'
-import { ShareStore } from '../../store/ShareStore'
+import { ShareStore, shareActions } from '../../store/ShareStore'
 
 import {
   Choice,
@@ -61,6 +61,7 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
   useEffect(() => subscribeToChanges?.(() => void store.load()), [store, subscribeToChanges])
 
   const { viewLink } = store
+  const isLinkChanging = store.isPending(shareActions.link)
 
   const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
     setEmail(event.target.value)
@@ -173,7 +174,9 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
         >
           {renderRoleOptions()}
         </RoleSelect>
-        <Button type="submit">Invite</Button>
+        <Button type="submit" isLoading={store.isPending(shareActions.invite)}>
+          Invite
+        </Button>
       </InviteForm>
       <Hint>
         Only people you invite or approve can edit. Someone without a Mirro account gets an email
@@ -183,32 +186,50 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
     </Section>
   )
 
-  const renderRequest = (request: AccessRequest) => (
-    <RequestCard key={request.user.id}>
-      <RequestHead>
-        <Avatar name={request.user.name} color={request.user.cursorColor} />
-        <RowText>
-          <Primary>{request.user.name}</Primary>
-          <Secondary>{request.user.email}</Secondary>
-        </RowText>
-      </RequestHead>
-      {request.message ? <Hint>{request.message}</Hint> : null}
-      <RequestActions>
-        <Button onClick={() => void store.approveRequest(request.user.id, 'EDITOR')}>
-          Allow editing
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => void store.approveRequest(request.user.id, 'VIEWER')}
-        >
-          Allow viewing
-        </Button>
-        <TextButton type="button" onClick={() => void store.declineRequest(request.user.id)}>
-          Decline
-        </TextButton>
-      </RequestActions>
-    </RequestCard>
-  )
+  const renderRequest = (request: AccessRequest) => {
+    const userId = request.user.id
+    const isAllowingEdit = store.isPending(shareActions.approve(userId, 'EDITOR'))
+    const isAllowingView = store.isPending(shareActions.approve(userId, 'VIEWER'))
+    const isDeclining = store.isPending(shareActions.decline(userId))
+    const isBusy = isAllowingEdit || isAllowingView || isDeclining
+
+    return (
+      <RequestCard key={request.user.id}>
+        <RequestHead>
+          <Avatar name={request.user.name} color={request.user.cursorColor} />
+          <RowText>
+            <Primary>{request.user.name}</Primary>
+            <Secondary>{request.user.email}</Secondary>
+          </RowText>
+        </RequestHead>
+        {request.message ? <Hint>{request.message}</Hint> : null}
+        <RequestActions>
+          <Button
+            isLoading={isAllowingEdit}
+            disabled={isBusy}
+            onClick={() => void store.approveRequest(userId, 'EDITOR')}
+          >
+            Allow editing
+          </Button>
+          <Button
+            variant="outline"
+            isLoading={isAllowingView}
+            disabled={isBusy}
+            onClick={() => void store.approveRequest(userId, 'VIEWER')}
+          >
+            Allow viewing
+          </Button>
+          <TextButton
+            type="button"
+            disabled={isBusy}
+            onClick={() => void store.declineRequest(userId)}
+          >
+            {isDeclining ? 'Declining…' : 'Decline'}
+          </TextButton>
+        </RequestActions>
+      </RequestCard>
+    )
+  }
 
   const renderRequests = () => {
     if (store.requests.length === 0) {
@@ -231,17 +252,24 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
       return <Secondary>{roleLabels.OWNER}</Secondary>
     }
 
+    const isChanging = store.isPending(shareActions.remove(member.id))
+
     return (
       <>
         <RoleSelect
           aria-label={`Role for ${member.name}`}
           value={member.role}
+          disabled={isChanging}
           onChange={(event) => void store.updateMember(member.id, event.target.value as BoardRole)}
         >
           {renderRoleOptions()}
         </RoleSelect>
-        <TextButton type="button" onClick={() => void store.removeMember(member.id)}>
-          Remove
+        <TextButton
+          type="button"
+          disabled={isChanging}
+          onClick={() => void store.removeMember(member.id)}
+        >
+          {isChanging ? 'Saving…' : 'Remove'}
         </TextButton>
       </>
     )
@@ -258,24 +286,32 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
     </Row>
   )
 
-  const renderPending = (invite: PendingInvite) => (
-    <Row key={invite.email}>
-      <Avatar name={invite.email} color="#E9E9E9" />
-      <RowText>
-        <Primary>{invite.email}</Primary>
-        <Secondary>
-          Invited as {roleLabels[invite.role].toLowerCase()}, waiting for sign-up
-        </Secondary>
-      </RowText>
-      <PendingTag>Pending</PendingTag>
-      <TextButton type="button" onClick={() => void handleCopyInvite(invite)}>
-        {copiedInvite === invite.email ? 'Copied' : 'Copy link'}
-      </TextButton>
-      <TextButton type="button" onClick={() => void store.cancelInvite(invite.email)}>
-        Cancel invite
-      </TextButton>
-    </Row>
-  )
+  const renderPending = (invite: PendingInvite) => {
+    const isCancelling = store.isPending(shareActions.cancel(invite.email))
+
+    return (
+      <Row key={invite.email}>
+        <Avatar name={invite.email} color="#E9E9E9" />
+        <RowText>
+          <Primary>{invite.email}</Primary>
+          <Secondary>
+            Invited as {roleLabels[invite.role].toLowerCase()}, waiting for sign-up
+          </Secondary>
+        </RowText>
+        <PendingTag>Pending</PendingTag>
+        <TextButton type="button" onClick={() => void handleCopyInvite(invite)}>
+          {copiedInvite === invite.email ? 'Copied' : 'Copy link'}
+        </TextButton>
+        <TextButton
+          type="button"
+          disabled={isCancelling}
+          onClick={() => void store.cancelInvite(invite.email)}
+        >
+          {isCancelling ? 'Cancelling…' : 'Cancel invite'}
+        </TextButton>
+      </Row>
+    )
+  }
 
   const renderMembers = () => (
     <Section>
@@ -310,6 +346,7 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
           type="radio"
           name="link-access"
           checked={!viewLink}
+          disabled={isLinkChanging}
           onChange={() => void store.closeLink()}
         />
         <ChoiceText>
@@ -322,12 +359,14 @@ export const ShareDialog = observer((props: ShareDialogProps) => {
           type="radio"
           name="link-access"
           checked={Boolean(viewLink)}
+          disabled={isLinkChanging}
           onChange={() => void store.openLink()}
         />
         <ChoiceText>
           <Primary>Anyone with the link can view</Primary>
           <Hint>No sign-in needed to look. Editing still needs an invite.</Hint>
         </ChoiceText>
+        {isLinkChanging ? <Spinner /> : null}
       </Choice>
       {renderLinkRow()}
     </Section>

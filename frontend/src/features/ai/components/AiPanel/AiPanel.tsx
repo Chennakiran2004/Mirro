@@ -45,7 +45,7 @@ export const AiPanel = observer((props: AiPanelProps) => {
   const [store] = useState(() => new AiStore(boardId))
   const [prompt, setPrompt] = useState('')
 
-  const { jobs, latestSummary, error, isStarting } = store
+  const { jobs, latestSummary, error, isStarting, startingKind, undoingJobId } = store
 
   const canCluster = canUse && !isStarting && selectedNoteIds.length >= minimumNotes
   const canDraw = canUse && !isStarting && prompt.trim().length >= 3
@@ -98,7 +98,11 @@ export const AiPanel = observer((props: AiPanelProps) => {
         {selectedNoteIds.length} sticky {selectedNoteIds.length === 1 ? 'note' : 'notes'} selected.
         Select two or more, and they are grouped into labelled frames.
       </Hint>
-      <Button disabled={!canCluster} onClick={() => void store.cluster(selectedNoteIds)}>
+      <Button
+        isLoading={startingKind === 'cluster'}
+        disabled={!canCluster}
+        onClick={() => void store.cluster(selectedNoteIds)}
+      >
         Cluster selected notes
       </Button>
     </Section>
@@ -116,7 +120,11 @@ export const AiPanel = observer((props: AiPanelProps) => {
         maxLength={1000}
         disabled={!canUse}
       />
-      <Button disabled={!canDraw} onClick={() => void handleDiagram()}>
+      <Button
+        isLoading={startingKind === 'diagram'}
+        disabled={!canDraw}
+        onClick={() => void handleDiagram()}
+      >
         Generate diagram
       </Button>
     </Section>
@@ -133,7 +141,11 @@ export const AiPanel = observer((props: AiPanelProps) => {
   const renderSummary = () => (
     <Section>
       <SectionTitle>Board summary</SectionTitle>
-      <Button disabled={!canUse || isStarting} onClick={() => void store.summarize()}>
+      <Button
+        isLoading={startingKind === 'summary'}
+        disabled={!canUse || isStarting}
+        onClick={() => void store.summarize()}
+      >
         Summarise this board
       </Button>
       {renderSummaryResult()}
@@ -162,6 +174,7 @@ export const AiPanel = observer((props: AiPanelProps) => {
               key={job.id}
               job={job}
               canUndo={canUse}
+              isUndoing={undoingJobId === job.id}
               onUndo={(jobId) => void store.undo(jobId)}
             />
           ))}

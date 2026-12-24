@@ -71,6 +71,7 @@ export const ExportButton = observer(() => {
     <Wrapper ref={wrapperRef}>
       <Button
         variant={isOpen ? 'accent' : 'outlineOnInk'}
+        isLoading={session.isExporting}
         disabled={isDisabled}
         aria-haspopup="menu"
         aria-expanded={isOpen}

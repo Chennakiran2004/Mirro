@@ -59,7 +59,10 @@ export const CommentComposer = (props: CommentComposerProps) => {
   }
 
   const handleMention = (person: BoardPerson) => {
-    setText((current) => `${current}${current.endsWith(' ') || current === '' ? '' : ' '}@${person.name} `)
+    setText(
+      (current) =>
+        `${current}${current.endsWith(' ') || current === '' ? '' : ' '}@${person.name} `,
+    )
   }
 
   const renderMentions = () => (
@@ -84,7 +87,7 @@ export const CommentComposer = (props: CommentComposerProps) => {
       />
       <Footer>
         {renderMentions()}
-        <Button type="submit" disabled={!canSend}>
+        <Button type="submit" isLoading={isSending} disabled={!canSend}>
           {submitLabel}
         </Button>
       </Footer>

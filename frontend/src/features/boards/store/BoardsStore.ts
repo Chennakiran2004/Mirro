@@ -12,6 +12,8 @@ export class BoardsStore {
 
   isCreating = false
 
+  busyBoardId: string | null = null
+
   error: string | null = null
 
   constructor() {
@@ -69,6 +71,8 @@ export class BoardsStore {
   }
 
   async rename(boardId: string, name: string) {
+    this.busyBoardId = boardId
+
     try {
       const renamed = await boardsService.rename(boardId, name)
 
@@ -81,10 +85,16 @@ export class BoardsStore {
       runInAction(() => {
         this.error = getErrorMessage(error)
       })
+    } finally {
+      runInAction(() => {
+        this.busyBoardId = null
+      })
     }
   }
 
   async remove(boardId: string) {
+    this.busyBoardId = boardId
+
     try {
       await boardsService.remove(boardId)
 
@@ -94,6 +104,10 @@ export class BoardsStore {
     } catch (error) {
       runInAction(() => {
         this.error = getErrorMessage(error)
+      })
+    } finally {
+      runInAction(() => {
+        this.busyBoardId = null
       })
     }
   }

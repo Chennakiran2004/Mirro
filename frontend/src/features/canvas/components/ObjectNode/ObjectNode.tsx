@@ -54,7 +54,7 @@ export const ObjectNode = observer((props: ObjectNodeProps) => {
   const { ui } = session
 
   const isEditing = ui.editingId === id
-  const isConnectorSource = ui.connectorSourceId === id
+  const isConnectorSource = ui.connectorSourceId === id || ui.connectorTargetId === id
   const isDraggable = session.canEdit && ui.activeTool === 'select' && !isEditing
 
   const stroke = isConnectorSource ? theme.colors.accent : (object.style.stroke ?? theme.colors.ink)

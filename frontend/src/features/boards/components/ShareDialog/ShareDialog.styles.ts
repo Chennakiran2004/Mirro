@@ -84,8 +84,13 @@ export const TextButton = styled.button`
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: ${({ theme }) => theme.colors.surfaceHover};
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
   }
 `
 

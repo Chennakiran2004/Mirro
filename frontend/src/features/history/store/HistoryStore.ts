@@ -5,12 +5,16 @@ import { getErrorMessage } from '@/shared/lib/apiClient'
 import { historyService } from '../services/historyService'
 import type { BoardVersion } from '../services/historyService'
 
+export const saveAction = 'save'
+
 export class HistoryStore {
   versions: BoardVersion[] = []
 
   isLoading = false
 
   isWorking = false
+
+  workingOn: string | null = null
 
   error: string | null = null
 
@@ -44,15 +48,16 @@ export class HistoryStore {
   }
 
   save(name: string) {
-    return this.work(() => historyService.save(this.boardId, name.trim()))
+    return this.work(saveAction, () => historyService.save(this.boardId, name.trim()))
   }
 
   restore(versionId: string) {
-    return this.work(() => historyService.restore(this.boardId, versionId))
+    return this.work(versionId, () => historyService.restore(this.boardId, versionId))
   }
 
-  private async work(action: () => Promise<unknown>) {
+  private async work(target: string, action: () => Promise<unknown>) {
     this.isWorking = true
+    this.workingOn = target
     this.error = null
 
     try {
@@ -69,6 +74,7 @@ export class HistoryStore {
     } finally {
       runInAction(() => {
         this.isWorking = false
+        this.workingOn = null
       })
     }
   }

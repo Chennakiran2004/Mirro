@@ -28,7 +28,7 @@ const variantStyles = {
   `,
 }
 
-export const StyledButton = styled.button<{ $variant: ButtonVariant }>`
+export const StyledButton = styled.button<{ $variant: ButtonVariant; $loading: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -42,8 +42,8 @@ export const StyledButton = styled.button<{ $variant: ButtonVariant }>`
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+    opacity: ${({ $loading }) => ($loading ? 0.85 : 0.5)};
+    cursor: ${({ $loading }) => ($loading ? 'progress' : 'not-allowed')};
   }
 
   ${({ $variant }) => variantStyles[$variant]}

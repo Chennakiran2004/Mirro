@@ -6,9 +6,18 @@ import { Button, SidePanel, TextField } from '@/shared/components'
 import { formatDateTime } from '@/shared/lib/formatTime'
 
 import type { BoardVersion } from '../../services/historyService'
-import { HistoryStore } from '../../store/HistoryStore'
+import { HistoryStore, saveAction } from '../../store/HistoryStore'
 
-import { ErrorText, Item, ItemText, List, Message, Meta, Name, SaveForm } from './HistoryPanel.styles'
+import {
+  ErrorText,
+  Item,
+  ItemText,
+  List,
+  Message,
+  Meta,
+  Name,
+  SaveForm,
+} from './HistoryPanel.styles'
 
 type HistoryPanelProps = {
   boardId: string
@@ -30,7 +39,7 @@ export const HistoryPanel = observer((props: HistoryPanelProps) => {
   const [store] = useState(() => new HistoryStore(boardId))
   const [name, setName] = useState('')
 
-  const { versions, isLoading, isWorking, error } = store
+  const { versions, isLoading, isWorking, workingOn, error } = store
 
   useEffect(() => {
     void store.load()
@@ -72,7 +81,7 @@ export const HistoryPanel = observer((props: HistoryPanelProps) => {
           placeholder="Before the workshop"
           maxLength={80}
         />
-        <Button type="submit" disabled={isWorking}>
+        <Button type="submit" isLoading={workingOn === saveAction} disabled={isWorking}>
           Save version
         </Button>
       </SaveForm>
@@ -85,7 +94,12 @@ export const HistoryPanel = observer((props: HistoryPanelProps) => {
     }
 
     return (
-      <Button variant="outline" disabled={isWorking} onClick={() => handleRestore(version)}>
+      <Button
+        variant="outline"
+        isLoading={workingOn === version.id}
+        disabled={isWorking}
+        onClick={() => handleRestore(version)}
+      >
         Restore
       </Button>
     )

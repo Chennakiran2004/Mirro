@@ -78,7 +78,7 @@ export const NewBoardPanel = (props: NewBoardPanelProps) => {
   const renderBlank = () => (
     <BlankCard type="button" disabled={isCreating} onClick={() => void handleCreate(null)}>
       <BlankMark aria-hidden="true">+</BlankMark>
-      <BlankLabel>Blank board</BlankLabel>
+      <BlankLabel>{isCreating && !pending ? 'Creating…' : 'Blank board'}</BlankLabel>
     </BlankCard>
   )
 
@@ -111,7 +111,7 @@ export const NewBoardPanel = (props: NewBoardPanelProps) => {
           <Button variant="outline" onClick={() => setPendingId(null)}>
             Cancel
           </Button>
-          <Button disabled={isCreating} onClick={() => void handleCreate(pending.id)}>
+          <Button isLoading={isCreating} onClick={() => void handleCreate(pending.id)}>
             Use this template
           </Button>
         </ConfirmActions>

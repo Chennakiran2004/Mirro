@@ -17,12 +17,18 @@ const isActive = (job: AiJob) => job.status === 'QUEUED' || job.status === 'RUNN
 const isSummary = (value: unknown): value is BoardSummary =>
   typeof value === 'object' && value !== null && typeof (value as BoardSummary).summary === 'string'
 
+export type AiRunKind = 'cluster' | 'diagram' | 'summary'
+
 export class AiStore {
   jobs: AiJob[] = []
 
   error: string | null = null
 
   isStarting = false
+
+  startingKind: AiRunKind | null = null
+
+  undoingJobId: string | null = null
 
   private readonly boardId: string
 
@@ -39,7 +45,9 @@ export class AiStore {
   }
 
   get latestSummary(): BoardSummary | null {
-    const job = this.jobs.find((candidate) => candidate.type === 'SUMMARIZE' && candidate.status === 'DONE')
+    const job = this.jobs.find(
+      (candidate) => candidate.type === 'SUMMARIZE' && candidate.status === 'DONE',
+    )
 
     return job && isSummary(job.result) ? job.result : null
   }
@@ -61,19 +69,20 @@ export class AiStore {
   }
 
   cluster(objectIds: string[]) {
-    return this.start(() => aiService.cluster(this.boardId, objectIds))
+    return this.start('cluster', () => aiService.cluster(this.boardId, objectIds))
   }
 
   diagram(prompt: string, origin: Point) {
-    return this.start(() => aiService.diagram(this.boardId, prompt, origin))
+    return this.start('diagram', () => aiService.diagram(this.boardId, prompt, origin))
   }
 
   summarize() {
-    return this.start(() => aiService.summarize(this.boardId))
+    return this.start('summary', () => aiService.summarize(this.boardId))
   }
 
   async undo(jobId: string) {
     this.error = null
+    this.undoingJobId = jobId
 
     try {
       await aiService.undo(jobId)
@@ -81,6 +90,10 @@ export class AiStore {
     } catch (error) {
       runInAction(() => {
         this.error = getErrorMessage(error)
+      })
+    } finally {
+      runInAction(() => {
+        this.undoingJobId = null
       })
     }
   }
@@ -92,8 +105,9 @@ export class AiStore {
     }
   }
 
-  private async start(request: () => Promise<AiJob>) {
+  private async start(kind: AiRunKind, request: () => Promise<AiJob>) {
     this.isStarting = true
+    this.startingKind = kind
     this.error = null
 
     try {
@@ -115,6 +129,7 @@ export class AiStore {
     } finally {
       runInAction(() => {
         this.isStarting = false
+        this.startingKind = null
       })
     }
   }

@@ -11,8 +11,11 @@ import { exportStageRegion, waitForPaint } from '../../services/exportImage'
 import { normalizeRect, screenToWorld } from '../../services/geometry'
 import type { Point } from '../../services/geometry'
 import { imageService } from '../../services/imageService'
+import { connectDragThresholdPx } from '../../services/connectorHint'
 import { appendPoint, strokeTension } from '../../services/penCatalog'
 import { placeableTools } from '../../services/toolCatalog'
+import { ConnectorDraft } from '../ConnectorDraft'
+import { ConnectorHint } from '../ConnectorHint'
 import { DraftStrokes } from '../DraftStrokes'
 import { FacilitationBar } from '../FacilitationBar'
 import { FindBar } from '../FindBar'
@@ -89,6 +92,7 @@ export const BoardStage = observer(() => {
   const containerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<Konva.Stage>(null)
   const panOriginRef = useRef<Point | null>(null)
+  const connectOriginRef = useRef<Point | null>(null)
   const lastTouchAtRef = useRef(0)
   const pinchRef = useRef<Pinch | null>(null)
 
@@ -174,6 +178,14 @@ export const BoardStage = observer(() => {
     }
   }
 
+  const findConnectTarget = (stage: Konva.Stage | null) => {
+    const pointer = stage?.getPointerPosition()
+    const hit = pointer ? stage?.getIntersection(pointer) : null
+    const id = hit?.findAncestor(`.${boardObjectName}`, true)?.id()
+
+    return id && session.canConnectTo(id) ? id : null
+  }
+
   const handleWheel = (event: KonvaEventObject<WheelEvent>) => {
     event.evt.preventDefault()
 
@@ -226,6 +238,13 @@ export const BoardStage = observer(() => {
     if (ui.activeTool === 'connector') {
       if (isEmptyArea) {
         ui.setConnectorSource(null)
+
+        return
+      }
+
+      if (ui.connectorSourceId) {
+        press.prevent()
+        connectOriginRef.current = clientPoint
       }
 
       return
@@ -274,6 +293,18 @@ export const BoardStage = observer(() => {
       return
     }
 
+    const connectOrigin = connectOriginRef.current
+
+    if (connectOrigin && worldPointer) {
+      const distance = Math.hypot(clientPoint.x - connectOrigin.x, clientPoint.y - connectOrigin.y)
+
+      if (ui.connectorDraftPoint !== null || distance >= connectDragThresholdPx) {
+        ui.setConnectorDraft(worldPointer, findConnectTarget(stage))
+      }
+
+      return
+    }
+
     if (isErasing) {
       eraseUnderPointer(stage)
 
@@ -298,6 +329,13 @@ export const BoardStage = observer(() => {
     if (panOriginRef.current) {
       panOriginRef.current = null
       setIsPanning(false)
+
+      return
+    }
+
+    if (connectOriginRef.current) {
+      connectOriginRef.current = null
+      session.finishConnectorDrag()
 
       return
     }
@@ -335,6 +373,8 @@ export const BoardStage = observer(() => {
 
   const cancelPress = (stage: Konva.Stage | null) => {
     panOriginRef.current = null
+    connectOriginRef.current = null
+    ui.clearConnectorDraft()
     setIsPanning(false)
     setIsErasing(false)
     setDraftPoints(null)
@@ -553,6 +593,7 @@ export const BoardStage = observer(() => {
       <Layer>
         {renderObjects()}
         <DraftStrokes />
+        <ConnectorDraft />
         {renderDraft()}
         <SelectionTransformer />
         {renderMarquee()}
@@ -595,6 +636,7 @@ export const BoardStage = observer(() => {
       <RemoteCursors />
       <TextEditor />
       <MindControls />
+      <ConnectorHint />
       <FacilitationBar />
       <FindBar />
       <NoticeToast />

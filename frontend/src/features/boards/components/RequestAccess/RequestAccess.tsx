@@ -25,6 +25,7 @@ export const RequestAccess = (props: RequestAccessProps) => {
   const [status, setStatus] = useState<RequestStatus>('none')
   const [message, setMessage] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [isSending, setIsSending] = useState(false)
 
   useEffect(() => {
     if (!canRequest) {
@@ -71,12 +72,15 @@ export const RequestAccess = (props: RequestAccessProps) => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
+    setIsSending(true)
 
     try {
       await boardsService.requestAccess(boardId, message.trim())
       setStatus('pending')
     } catch (requestError) {
       setError(getErrorMessage(requestError))
+    } finally {
+      setIsSending(false)
     }
   }
 
@@ -125,7 +129,9 @@ export const RequestAccess = (props: RequestAccessProps) => {
       />
       {renderError()}
       <Actions>
-        <Button type="submit">Request access</Button>
+        <Button type="submit" isLoading={isSending}>
+          Request access
+        </Button>
         <Link to="/boards">Back to my boards</Link>
       </Actions>
     </Form>

@@ -78,6 +78,10 @@ export class CanvasUiStore {
 
   connectorSourceId: string | null = null
 
+  connectorDraftPoint: Point | null = null
+
+  connectorTargetId: string | null = null
+
   activePanel: BoardPanel | null = null
 
   constructor() {
@@ -115,6 +119,7 @@ export class CanvasUiStore {
   setActiveTool(tool: ToolId) {
     this.activeTool = tool
     this.connectorSourceId = null
+    this.clearConnectorDraft()
     this.isShapePickerOpen = false
     this.isIconPickerOpen = false
     this.isPenPickerOpen = tool === 'pen'
@@ -309,6 +314,20 @@ export class CanvasUiStore {
 
   setConnectorSource(id: string | null) {
     this.connectorSourceId = id
+
+    if (id === null) {
+      this.clearConnectorDraft()
+    }
+  }
+
+  setConnectorDraft(point: Point, targetId: string | null) {
+    this.connectorDraftPoint = point
+    this.connectorTargetId = targetId
+  }
+
+  clearConnectorDraft() {
+    this.connectorDraftPoint = null
+    this.connectorTargetId = null
   }
 
   dropMissing(existingIds: Set<string>) {
@@ -322,6 +341,7 @@ export class CanvasUiStore {
 
     if (this.connectorSourceId && !existingIds.has(this.connectorSourceId)) {
       this.connectorSourceId = null
+      this.clearConnectorDraft()
     }
   }
 }

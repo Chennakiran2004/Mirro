@@ -15,6 +15,15 @@ import type {
 export type InviteNotice =
   { kind: 'added'; name: string; emailSent: boolean } | { kind: 'invited'; invite: InviteResult }
 
+export const shareActions = {
+  invite: 'invite',
+  link: 'link',
+  approve: (userId: string, role: BoardRole) => `approve:${userId}:${role}`,
+  decline: (userId: string) => `decline:${userId}`,
+  remove: (userId: string) => `remove:${userId}`,
+  cancel: (email: string) => `cancel:${email}`,
+}
+
 export class ShareStore {
   members: BoardMember[] = []
 
@@ -27,6 +36,8 @@ export class ShareStore {
   inviteNotice: InviteNotice | null = null
 
   isLoading = false
+
+  pending = new Set<string>()
 
   error: string | null = null
 
@@ -41,7 +52,7 @@ export class ShareStore {
   async load() {
     this.isLoading = true
 
-    await this.run(async () => {
+    await this.run('load', async () => {
       const [members, links, requests, invites] = await Promise.all([
         boardsService.listMembers(this.boardId),
         boardsService.listShareLinks(this.boardId),
@@ -62,10 +73,14 @@ export class ShareStore {
     })
   }
 
+  isPending(action: string) {
+    return this.pending.has(action)
+  }
+
   addMember(email: string, role: BoardRole) {
     this.inviteNotice = null
 
-    return this.run(async () => {
+    return this.run(shareActions.invite, async () => {
       try {
         const { member, emailSent } = await boardsService.addMember(this.boardId, email, role)
 
@@ -84,7 +99,7 @@ export class ShareStore {
   }
 
   cancelInvite(email: string) {
-    return this.run(async () => {
+    return this.run(shareActions.cancel(email), async () => {
       await boardsService.cancelInvite(this.boardId, email).catch((error: unknown) => {
         if (getErrorStatus(error) !== 404) {
           throw error
@@ -111,7 +126,7 @@ export class ShareStore {
   }
 
   updateMember(userId: string, role: BoardRole) {
-    return this.run(async () => {
+    return this.run(shareActions.remove(userId), async () => {
       await boardsService.updateMember(this.boardId, userId, role)
 
       runInAction(() => {
@@ -123,7 +138,7 @@ export class ShareStore {
   }
 
   removeMember(userId: string) {
-    return this.run(async () => {
+    return this.run(shareActions.remove(userId), async () => {
       await boardsService.removeMember(this.boardId, userId)
 
       runInAction(() => {
@@ -141,7 +156,7 @@ export class ShareStore {
       return Promise.resolve(true)
     }
 
-    return this.run(async () => {
+    return this.run(shareActions.link, async () => {
       const link = await boardsService.createShareLink(this.boardId, 'VIEWER')
 
       runInAction(() => {
@@ -151,7 +166,7 @@ export class ShareStore {
   }
 
   closeLink() {
-    return this.run(async () => {
+    return this.run(shareActions.link, async () => {
       await Promise.all(
         this.links.map((link) => boardsService.removeShareLink(this.boardId, link.id)),
       )
@@ -163,7 +178,7 @@ export class ShareStore {
   }
 
   approveRequest(userId: string, role: BoardRole) {
-    return this.run(async () => {
+    return this.run(shareActions.approve(userId, role), async () => {
       await boardsService.approveRequest(this.boardId, userId, role)
 
       const members = await boardsService.listMembers(this.boardId)
@@ -176,7 +191,7 @@ export class ShareStore {
   }
 
   declineRequest(userId: string) {
-    return this.run(async () => {
+    return this.run(shareActions.decline(userId), async () => {
       await boardsService.declineRequest(this.boardId, userId)
 
       runInAction(() => {
@@ -185,8 +200,9 @@ export class ShareStore {
     })
   }
 
-  private async run(work: () => Promise<void>) {
+  private async run(action: string, work: () => Promise<void>) {
     this.error = null
+    this.pending.add(action)
 
     try {
       await work()
@@ -198,6 +214,10 @@ export class ShareStore {
       })
 
       return false
+    } finally {
+      runInAction(() => {
+        this.pending.delete(action)
+      })
     }
   }
 }

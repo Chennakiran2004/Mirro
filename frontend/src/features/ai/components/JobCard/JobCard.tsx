@@ -8,6 +8,7 @@ import type { JobTone } from './JobCard.styles'
 type JobCardProps = {
   job: AiJob
   canUndo: boolean
+  isUndoing: boolean
   onUndo: (jobId: string) => void
 }
 
@@ -32,7 +33,7 @@ const tones: Record<AiJobStatus, JobTone> = {
 }
 
 export const JobCard = (props: JobCardProps) => {
-  const { job, canUndo, onUndo } = props
+  const { job, canUndo, isUndoing, onUndo } = props
 
   const describeStatus = () => {
     if (job.isUndone) {
@@ -50,7 +51,9 @@ export const JobCard = (props: JobCardProps) => {
     return statusLabels[job.status]
   }
 
-  const renderStatus = () => <Status $tone={job.isUndone ? 'neutral' : tones[job.status]}>{describeStatus()}</Status>
+  const renderStatus = () => (
+    <Status $tone={job.isUndone ? 'neutral' : tones[job.status]}>{describeStatus()}</Status>
+  )
 
   const renderUndo = () => {
     if (!canUndo || !job.canUndo) {
@@ -58,7 +61,7 @@ export const JobCard = (props: JobCardProps) => {
     }
 
     return (
-      <Button variant="outline" onClick={() => onUndo(job.id)}>
+      <Button variant="outline" isLoading={isUndoing} onClick={() => onUndo(job.id)}>
         Undo
       </Button>
     )

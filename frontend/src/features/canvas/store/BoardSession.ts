@@ -1123,6 +1123,41 @@ export class BoardSession {
       return
     }
 
+    this.connectObjects(sourceId, objectId)
+  }
+
+  canConnectTo(objectId: string) {
+    const target = this.objects.get(objectId)
+
+    return (
+      target !== undefined &&
+      target.type !== 'connector' &&
+      objectId !== this.ui.connectorSourceId &&
+      !this.hiddenIds.has(objectId)
+    )
+  }
+
+  finishConnectorDrag() {
+    const { connectorSourceId, connectorTargetId, connectorDraftPoint } = this.ui
+
+    if (!connectorDraftPoint) {
+      return
+    }
+
+    if (connectorSourceId && connectorTargetId && this.canConnectTo(connectorTargetId)) {
+      this.connectObjects(connectorSourceId, connectorTargetId)
+
+      return
+    }
+
+    this.ui.setConnectorSource(null)
+  }
+
+  private connectObjects(sourceId: string, objectId: string) {
+    if (!this.canEdit) {
+      return
+    }
+
     const [id] = createBoardObjects(
       this.doc,
       [

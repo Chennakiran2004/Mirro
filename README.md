@@ -16,7 +16,7 @@ A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.m
 - Infinite canvas with pan and zoom, sticky notes, text, connectors, frames and a library of 12 diagram shapes (diamond, cylinder, hexagon, document and more)
 - Multi-select, resize, duplicate, copy and paste, undo and redo
 - A styling bar for fill colour, border colour, text size and alignment
-- Connectors that can be straight, elbow or curved, with arrowhead choices and labels
+- Connectors drawn by dragging from one element to another (or click, then click), straight, elbow or curved, with arrowhead choices and labels
 - A searchable library of open-source icons (Lucide)
 - Images by upload, drag and drop or paste, plus a freehand pen with highlighter and eraser
 - Sticky notes with bold, italic, strikethrough, bullet lists and checklists

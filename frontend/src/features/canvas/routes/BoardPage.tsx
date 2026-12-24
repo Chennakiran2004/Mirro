@@ -65,6 +65,7 @@ export const BoardPage = observer((props: BoardPageProps) => {
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [requestCount, setRequestCount] = useState(0)
   const [editRequest, setEditRequest] = useState<EditRequest>('unknown')
+  const [isAskingToEdit, setIsAskingToEdit] = useState(false)
 
   const { ui } = session
 
@@ -159,10 +160,13 @@ export const BoardPage = observer((props: BoardPageProps) => {
   )
 
   const handleAskToEdit = () => {
+    setIsAskingToEdit(true)
+
     boardsService
       .requestAccess(session.boardId, '')
       .then(() => setEditRequest('pending'))
       .catch(() => session.ui.showNotice('The request could not be sent. Try again.'))
+      .finally(() => setIsAskingToEdit(false))
   }
 
   const handleShareClosed = () => {
@@ -302,8 +306,8 @@ export const BoardPage = observer((props: BoardPageProps) => {
     }
 
     return (
-      <NoticeButton type="button" onClick={handleAskToEdit}>
-        Ask to edit
+      <NoticeButton type="button" disabled={isAskingToEdit} onClick={handleAskToEdit}>
+        {isAskingToEdit ? 'Sending…' : 'Ask to edit'}
       </NoticeButton>
     )
   }

@@ -19,6 +19,7 @@ import {
 
 type BoardCardProps = {
   board: BoardSummary
+  isBusy: boolean
   onRename: (boardId: string, name: string) => void
   onDelete: (boardId: string) => void
 }
@@ -29,7 +30,7 @@ const formatDate = (value: string) =>
   new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 export const BoardCard = (props: BoardCardProps) => {
-  const { board, onRename, onDelete } = props
+  const { board, isBusy, onRename, onDelete } = props
 
   const [draft, setDraft] = useState<string | null>(null)
 
@@ -98,11 +99,11 @@ export const BoardCard = (props: BoardCardProps) => {
 
     return (
       <Actions>
-        <RenameButton type="button" onClick={() => setDraft(board.name)}>
+        <RenameButton type="button" disabled={isBusy} onClick={() => setDraft(board.name)}>
           Rename
         </RenameButton>
-        <DeleteButton type="button" onClick={handleDelete}>
-          Delete
+        <DeleteButton type="button" disabled={isBusy} onClick={handleDelete}>
+          {isBusy ? 'Working…' : 'Delete'}
         </DeleteButton>
       </Actions>
     )

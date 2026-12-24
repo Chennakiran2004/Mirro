@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 
-import { Button, TextField } from '@/shared/components'
+import { Button, PasswordField, TextField } from '@/shared/components'
 
 import { useAuthStore } from '../../providers/AuthProvider'
 
@@ -101,10 +101,9 @@ export const AuthForm = observer((props: AuthFormProps) => {
         onChange={handleChange('email')}
         required
       />
-      <TextField
+      <PasswordField
         label="Password"
         name="password"
-        type="password"
         autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
         value={values.password}
         onChange={handleChange('password')}
@@ -136,7 +135,7 @@ export const AuthForm = observer((props: AuthFormProps) => {
       <Heading>{text.heading}</Heading>
       {renderFields()}
       {renderError()}
-      <Button type="submit" disabled={isSubmitting}>
+      <Button type="submit" isLoading={isSubmitting}>
         {text.submit}
       </Button>
       {renderFooter()}
