@@ -7,6 +7,7 @@ import type { TextAlign } from '@/shared/types/boardObject'
 import { useBoardSession } from '../../providers/BoardSessionProvider'
 import { worldToScreen } from '../../services/geometry'
 import { imageService } from '../../services/imageService'
+import { mindLayoutOptions, mindRoutingOptions } from '../../services/mindCatalog'
 import {
   alignableTypes,
   arrowOptions,
@@ -25,6 +26,7 @@ import {
   textTypes,
 } from '../../services/stylePalette'
 import type { Swatch } from '../../services/stylePalette'
+import { MindLayoutIcon } from '../MindLayoutIcon'
 
 import {
   Bar,
@@ -33,6 +35,9 @@ import {
   Divider,
   FileInput,
   Group,
+  Menu,
+  MenuItem,
+  MenuNote,
   Palette,
   SizeValue,
   SwatchButton,
@@ -49,6 +54,8 @@ const menuLabels: Record<ColorMenu, string> = {
 const barHeight = 44
 
 const gapAboveSelection = 14
+
+const mindControlsGap = 46
 
 const edgeMargin = 8
 
@@ -69,7 +76,7 @@ const largestFontSize = fontSizes[fontSizes.length - 1] ?? defaultFontSize
 export const StyleBar = observer(() => {
   const session = useBoardSession()
 
-  const [openMenu, setOpenMenu] = useState<ColorMenu | null>(null)
+  const [openMenu, setOpenMenu] = useState<ColorMenu | 'layout' | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -104,6 +111,9 @@ export const StyleBar = observer(() => {
     selected.find((object) => textColorTypes.includes(object.type))?.style.color ?? '#111111'
   const connector = selected.find((object) => object.type === 'connector')
   const image = selected.length === 1 && first.type === 'image' ? first : undefined
+  const mindNode = session.selectedMindNode
+  const hasControlAbove = session.selectedMindControls.some((control) => control.spot === 'top')
+  const hasControlBelow = session.selectedMindControls.some((control) => control.spot === 'bottom')
   const alignSource = selected.find((object) => alignableTypes.includes(object.type))
   const currentAlign = alignSource
     ? (alignSource.style.textAlign ?? defaultAlignFor(alignSource.type))
@@ -122,8 +132,9 @@ export const StyleBar = observer(() => {
       ui.viewport,
     )
     const centerX = (topLeft.x + bottomRight.x) / 2
-    const above = topLeft.y - barHeight - gapAboveSelection
-    const below = bottomRight.y + gapAboveSelection
+    const above =
+      topLeft.y - barHeight - gapAboveSelection - (hasControlAbove ? mindControlsGap : 0)
+    const below = bottomRight.y + gapAboveSelection + (hasControlBelow ? mindControlsGap : 0)
     const top = above >= edgeMargin ? above : below
     const maxLeft = Math.max(halfBarWidth, ui.viewportWidth - halfBarWidth)
 
@@ -136,7 +147,7 @@ export const StyleBar = observer(() => {
     }
   }
 
-  const toggleMenu = (menu: ColorMenu) => {
+  const toggleMenu = (menu: ColorMenu | 'layout') => {
     setOpenMenu((current) => (current === menu ? null : menu))
   }
 
@@ -353,6 +364,103 @@ export const StyleBar = observer(() => {
     )
   }
 
+  const renderMindLayout = () => {
+    const currentLayout = session.mindLayout
+
+    const pickLayout = (layout: (typeof mindLayoutOptions)[number]['value']) => {
+      session.setMindLayout(layout)
+      setOpenMenu(null)
+    }
+
+    const renderMenu = () => {
+      if (openMenu !== 'layout') {
+        return null
+      }
+
+      return (
+        <Menu role="menu" aria-label="Mind map layout">
+          {mindLayoutOptions.map((option) => (
+            <MenuItem
+              key={option.value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={currentLayout === option.value}
+              $active={currentLayout === option.value}
+              onClick={() => pickLayout(option.value)}
+            >
+              <MindLayoutIcon option={option} />
+              {option.label}
+              {option.note ? <MenuNote>{option.note}</MenuNote> : null}
+            </MenuItem>
+          ))}
+        </Menu>
+      )
+    }
+
+    return (
+      <Group>
+        <Divider />
+        <BarButton
+          type="button"
+          aria-label="Mind map layout"
+          aria-expanded={openMenu === 'layout'}
+          onClick={() => toggleMenu('layout')}
+        >
+          Layout
+        </BarButton>
+        {renderMenu()}
+      </Group>
+    )
+  }
+
+  const renderMindLines = () => (
+    <Group>
+      <Divider />
+      {mindRoutingOptions.map((option) => (
+        <BarButton
+          key={option.value}
+          type="button"
+          $active={session.mindRouting === option.value}
+          aria-label={option.label}
+          aria-pressed={session.mindRouting === option.value}
+          title={option.label}
+          onClick={() => session.setMindRouting(option.value)}
+        >
+          {renderOptionIcon(option.path)}
+        </BarButton>
+      ))}
+    </Group>
+  )
+
+  const renderMindCollapse = (nodeId: string, isCollapsed: boolean) => {
+    if (session.countMindBranches(nodeId) === 0) {
+      return null
+    }
+
+    return (
+      <Group>
+        <Divider />
+        <BarButton type="button" onClick={() => session.toggleMindCollapse(nodeId)}>
+          {isCollapsed ? 'Expand' : 'Collapse'}
+        </BarButton>
+      </Group>
+    )
+  }
+
+  const renderMind = () => {
+    if (!mindNode) {
+      return null
+    }
+
+    return (
+      <>
+        {renderMindLayout()}
+        {renderMindLines()}
+        {renderMindCollapse(mindNode.id, mindNode.collapsed === true)}
+      </>
+    )
+  }
+
   const handleReplacement = (event: ChangeEvent<HTMLInputElement>) => {
     const [file] = event.target.files ?? []
 
@@ -400,6 +508,7 @@ export const StyleBar = observer(() => {
       {renderSize()}
       {renderAlign()}
       {renderConnector()}
+      {renderMind()}
       {renderImage()}
     </Bar>
   )

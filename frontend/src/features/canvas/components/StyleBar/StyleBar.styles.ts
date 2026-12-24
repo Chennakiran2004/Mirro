@@ -93,6 +93,47 @@ export const Palette = styled.div`
   box-shadow: ${({ theme }) => theme.shadows.hard};
 `
 
+export const Menu = styled.div`
+  position: absolute;
+  left: 0;
+  top: calc(100% + ${({ theme }) => theme.space.sm});
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  padding: ${({ theme }) => theme.space.xs};
+  background: ${({ theme }) => theme.colors.ink};
+  border-radius: ${({ theme }) => theme.radii.md};
+  box-shadow: ${({ theme }) => theme.shadows.hard};
+`
+
+export const MenuItem = styled.button<{ $active: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space.md};
+  height: 44px;
+  padding: 0 ${({ theme }) => theme.space.md};
+  border: none;
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: ${({ theme, $active }) => ($active ? theme.colors.accent : 'transparent')};
+  color: ${({ theme, $active }) => ($active ? theme.colors.onAccent : theme.colors.onInk)};
+  font-family: inherit;
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme, $active }) => ($active ? theme.colors.accent : theme.colors.inkHover)};
+  }
+`
+
+export const MenuNote = styled.span`
+  margin-left: auto;
+  font-weight: ${({ theme }) => theme.fontWeights.regular};
+  opacity: 0.75;
+`
+
 export const SwatchButton = styled.button<{ $color: string; $active: boolean }>`
   width: 32px;
   height: 32px;

@@ -4,7 +4,6 @@ import { Arrow, Group, Label, Tag, Text } from 'react-konva'
 import { useTheme } from 'styled-components'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
-import { routeConnector } from '../../services/connectorRoute'
 
 type ConnectorNodeProps = {
   id: string
@@ -22,10 +21,9 @@ export const ConnectorNode = observer((props: ConnectorNodeProps) => {
   const session = useBoardSession()
 
   const connector = session.objects.get(id)
-  const source = connector?.from ? session.objects.get(connector.from.objectId) : undefined
-  const target = connector?.to ? session.objects.get(connector.to.objectId) : undefined
+  const route = connector ? session.routeFor(connector) : undefined
 
-  if (!connector || !source || !target) {
+  if (!connector || !route) {
     return null
   }
 
@@ -33,7 +31,6 @@ export const ConnectorNode = observer((props: ConnectorNodeProps) => {
   const isEditing = session.ui.editingId === id
   const color = isSelected ? theme.colors.accent : (connector.style.stroke ?? theme.colors.ink)
   const arrows = connector.arrows ?? 'end'
-  const route = routeConnector(source, target, connector.routing)
 
   const handlePress = (event: KonvaEventObject<MouseEvent>) => {
     session.handleObjectPress(id, event.evt.shiftKey)

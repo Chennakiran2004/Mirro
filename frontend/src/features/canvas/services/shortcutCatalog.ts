@@ -40,6 +40,7 @@ export const shortcutGroups: ShortcutGroup[] = [
       { action: 'Zoom in or out', keys: [command, 'Scroll'] },
       { action: 'Move the board', keys: ['Space', 'Drag'] },
       { action: 'Add a mind-map child', keys: ['Tab'] },
+      { action: 'Add a branch on the left of the main idea', keys: ['Shift', 'Tab'] },
       { action: 'Add a mind-map sibling', keys: ['Enter'] },
       { action: 'Back to Select, close panels', keys: ['Esc'] },
       { action: 'Show this list', keys: ['?'] },

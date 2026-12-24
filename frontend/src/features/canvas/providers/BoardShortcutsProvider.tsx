@@ -70,7 +70,7 @@ const handlePlainKey = (session: BoardSession, event: KeyboardEvent) => {
 
   if (event.key === 'Tab' && mindNode) {
     event.preventDefault()
-    session.addMindChild(mindNode.id)
+    session.addMindChild(mindNode.id, event.shiftKey && isMindRoot(mindNode) ? 'left' : undefined)
 
     return
   }

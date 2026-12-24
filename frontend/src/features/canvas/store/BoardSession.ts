@@ -4,7 +4,13 @@ import { IndexeddbPersistence } from 'y-indexeddb'
 import * as Y from 'yjs'
 
 import { templateLibrary } from '@/features/templates'
-import type { BoardObject, ObjectStyle, ObjectType } from '@/shared/types/boardObject'
+import type {
+  BoardObject,
+  ConnectorRouting,
+  MindSide,
+  ObjectStyle,
+  ObjectType,
+} from '@/shared/types/boardObject'
 import { hasRole } from '@/shared/types/boardRole'
 import type { BoardRole } from '@/shared/types/boardRole'
 
@@ -29,19 +35,33 @@ import {
 import { applyCropToBox, readCrop } from '../services/imageCrop'
 import type { CropRect } from '../services/imageCrop'
 import { imageService } from '../services/imageService'
+import { routeConnector, routeMindLink } from '../services/connectorRoute'
 import {
   branchFillFor,
   childrenOf,
+  controlsFor,
+  defaultMindRouting,
+  defaultMindSide,
   descendantsOf,
   findRoot,
+  flowFor,
+  flowOf,
+  hiddenBranchIds,
   isMindNode,
   isMindRoot,
+  layoutOf,
+  layoutSides,
   layoutTree,
   mindNodeSize,
   mindRootFill,
   mindRootMarker,
   mindRootSize,
+  nextSideFor,
+  orderedChildren,
+  seedPoint,
+  sideOf,
 } from '../services/mindMap'
+import type { MindLayout } from '../services/mindMap'
 import { toggleCheck } from '../services/richText'
 import { buildStroke, highlighterOpacity, highlighterWidthFactor } from '../services/penCatalog'
 import type { DraftStroke } from '../services/penCatalog'
@@ -189,6 +209,7 @@ export class BoardSession {
       | 'clipboard'
       | 'dragState'
       | 'exporter'
+      | 'findObject'
     >(
       this,
       {
@@ -207,6 +228,7 @@ export class BoardSession {
         clipboard: false,
         dragState: false,
         exporter: false,
+        findObject: false,
       },
       { autoBind: true },
     )
@@ -300,7 +322,9 @@ export class BoardSession {
   }
 
   get contentBounds(): Rect | null {
-    const shapes = this.objects.all().filter((object) => object.type !== 'connector')
+    const shapes = this.objects
+      .all()
+      .filter((object) => object.type !== 'connector' && !this.hiddenIds.has(object.id))
 
     if (shapes.length === 0) {
       return null
@@ -319,9 +343,41 @@ export class BoardSession {
     }
   }
 
+  get mindNodes() {
+    return this.objects.all().filter(isMindNode)
+  }
+
+  get hiddenIds() {
+    const hidden = hiddenBranchIds(this.mindNodes)
+
+    if (hidden.size === 0) {
+      return hidden
+    }
+
+    this.objects.all().forEach((object) => {
+      const isAttached =
+        object.type === 'connector' &&
+        (hidden.has(object.from?.objectId ?? '') || hidden.has(object.to?.objectId ?? ''))
+
+      if (isAttached) {
+        hidden.add(object.id)
+      }
+    })
+
+    return hidden
+  }
+
+  get shownIds() {
+    const hidden = this.hiddenIds
+
+    return hidden.size === 0
+      ? this.objects.orderedIds
+      : this.objects.orderedIds.filter((id) => !hidden.has(id))
+  }
+
   get visibleIds() {
     if (this.isExporting) {
-      return this.objects.orderedIds
+      return this.shownIds
     }
 
     const { viewport, viewportWidth, viewportHeight } = this.ui
@@ -339,7 +395,7 @@ export class BoardSession {
       return shape !== undefined && rectsIntersect(view, shape)
     }
 
-    return this.objects.orderedIds.filter((id) => {
+    return this.shownIds.filter((id) => {
       const object = this.objects.get(id)
 
       if (!object) {
@@ -358,6 +414,40 @@ export class BoardSession {
     const [selected] = this.selectedObjects
 
     return this.selectedObjects.length === 1 && isMindNode(selected) ? selected : undefined
+  }
+
+  get selectedMindRoot() {
+    const node = this.selectedMindNode
+
+    return node ? findRoot(this.mindNodes, node.id) : undefined
+  }
+
+  get mindLayout(): MindLayout | undefined {
+    const root = this.selectedMindRoot
+
+    return root ? layoutOf(this.branchSidesOf(root.id)) : undefined
+  }
+
+  get mindRouting(): ConnectorRouting {
+    const root = this.selectedMindRoot
+
+    return root ? this.mindRoutingOf(root.id) : defaultMindRouting
+  }
+
+  get selectedMindFlow() {
+    const node = this.selectedMindNode
+
+    return node ? flowOf(this.findObject, node.id) : undefined
+  }
+
+  get selectedMindControls() {
+    const node = this.selectedMindNode
+
+    return node ? controlsFor(isMindRoot(node), this.selectedMindFlow) : []
+  }
+
+  get collapsedMindNodes() {
+    return this.mindNodes.filter((node) => node.collapsed && !this.hiddenIds.has(node.id))
   }
 
   get votesLeft() {
@@ -435,7 +525,12 @@ export class BoardSession {
   }
 
   get findMatchIds() {
-    return this.ui.isFindOpen ? findMatches(this.objects.all(), this.ui.findQuery) : []
+    return this.ui.isFindOpen
+      ? findMatches(
+          this.objects.all().filter((object) => !this.hiddenIds.has(object.id)),
+          this.ui.findQuery,
+        )
+      : []
   }
 
   get findActiveId() {
@@ -766,19 +861,27 @@ export class BoardSession {
     }
   }
 
-  addMindChild(parentId: string) {
+  addMindChild(parentId: string, side?: MindSide) {
     const parent = this.objects.get(parentId)
 
     if (!this.canEdit || !parent || !isMindNode(parent)) {
       return
     }
 
-    const nodes = this.objects.all().filter(isMindNode)
-    const siblings = childrenOf(nodes, parentId)
-    const lastSibling = siblings[siblings.length - 1]
-    const fill = isMindRoot(parent)
-      ? branchFillFor(siblings.length)
+    const nodes = this.mindNodes
+    const root = findRoot(nodes, parentId)
+    const isUnderRoot = isMindRoot(parent)
+    const branchSide = isUnderRoot
+      ? (side ?? nextSideFor(this.branchSidesOf(parentId)))
+      : sideOf(this.findObject, parentId)
+    const siblings = orderedChildren(nodes, parent, branchSide)
+    const fill = isUnderRoot
+      ? branchFillFor(childrenOf(nodes, parentId).length)
       : (parent.style.fill ?? '#FFFFFF')
+
+    if (parent.collapsed) {
+      patchBoardObjects(this.doc, [{ id: parentId, changes: { collapsed: false } }], this.userId)
+    }
 
     const [id] = createBoardObjects(
       this.doc,
@@ -787,8 +890,8 @@ export class BoardSession {
           type: 'shape',
           shape: 'pill',
           parentId,
-          x: parent.x + parent.w,
-          y: (lastSibling?.y ?? parent.y) + mindNodeSize.h,
+          mindSide: isUnderRoot ? branchSide : undefined,
+          ...seedPoint(parent, siblings[siblings.length - 1], flowFor(branchSide, isUnderRoot)),
           ...mindNodeSize,
           style: { fill, fontSize: 15 },
         },
@@ -807,7 +910,7 @@ export class BoardSession {
           type: 'connector',
           x: 0,
           y: 0,
-          routing: 'curved',
+          routing: root ? this.mindRoutingOf(root.id) : defaultMindRouting,
           arrows: 'none',
           from: { objectId: parentId, anchor: 'center' },
           to: { objectId: id, anchor: 'center' },
@@ -828,7 +931,96 @@ export class BoardSession {
       return
     }
 
-    this.addMindChild(node.parentId)
+    this.addMindChild(node.parentId, node.mindSide)
+  }
+
+  setMindLayout(layout: MindLayout) {
+    const root = this.selectedMindRoot
+
+    if (!this.canEdit || !root) {
+      return
+    }
+
+    const branches = childrenOf(this.mindNodes, root.id)
+    const sides = layoutSides(branches.length, layout)
+
+    patchBoardObjects(
+      this.doc,
+      branches.map((branch, index) => ({
+        id: branch.id,
+        changes: { mindSide: sides[index] ?? defaultMindSide },
+      })),
+      this.userId,
+    )
+
+    if (layout === 'down' && this.mindRoutingOf(root.id) === 'curved') {
+      patchBoardObjects(
+        this.doc,
+        this.mindLinksOf(root.id).map((link) => ({ id: link.id, changes: { routing: 'elbow' } })),
+        this.userId,
+      )
+    }
+
+    this.arrangeMindTree(root.id)
+    this.undoManager.stopCapturing()
+  }
+
+  setMindRouting(routing: ConnectorRouting) {
+    const root = this.selectedMindRoot
+
+    if (!this.canEdit || !root) {
+      return
+    }
+
+    patchBoardObjects(
+      this.doc,
+      this.mindLinksOf(root.id).map((link) => ({ id: link.id, changes: { routing } })),
+      this.userId,
+    )
+    this.undoManager.stopCapturing()
+  }
+
+  toggleMindCollapse(nodeId: string) {
+    const node = this.objects.get(nodeId)
+
+    if (!this.canEdit || !node || !isMindNode(node)) {
+      return
+    }
+
+    patchBoardObjects(
+      this.doc,
+      [{ id: nodeId, changes: { collapsed: !node.collapsed } }],
+      this.userId,
+    )
+    this.arrangeMindTree(nodeId)
+    this.undoManager.stopCapturing()
+    this.ui.select([nodeId])
+  }
+
+  mindFlowFor(nodeId: string) {
+    return flowOf(this.findObject, nodeId)
+  }
+
+  countMindBranches(nodeId: string) {
+    return descendantsOf(this.mindNodes, nodeId).length
+  }
+
+  routeFor(connector: BoardObject) {
+    const source = connector.from ? this.objects.get(connector.from.objectId) : undefined
+    const target = connector.to ? this.objects.get(connector.to.objectId) : undefined
+
+    if (!source || !target) {
+      return undefined
+    }
+
+    const flow =
+      isMindNode(target) && target.parentId === source.id
+        ? flowOf(this.findObject, target.id)
+        : undefined
+
+    return flow
+      ? routeMindLink(source, target, connector.routing ?? defaultMindRouting, flow)
+      : routeConnector(source, target, connector.routing)
   }
 
   startVoting() {
@@ -1012,6 +1204,7 @@ export class BoardSession {
     const hitIds = this.objects
       .all()
       .filter((object) => object.type !== 'connector' && rectsIntersect(rect, object))
+      .filter((object) => !this.hiddenIds.has(object.id))
       .map((object) => object.id)
 
     const nextIds = additive ? [...new Set([...this.ui.selectedIds, ...hitIds])] : hitIds
@@ -1020,7 +1213,7 @@ export class BoardSession {
   }
 
   selectAll() {
-    this.ui.select(this.objects.orderedIds)
+    this.ui.select(this.shownIds)
   }
 
   beginDrag(objectId: string) {
@@ -1204,8 +1397,36 @@ export class BoardSession {
     this.undoManager.redo()
   }
 
+  private findObject = (id: string) => this.objects.get(id)
+
+  private branchSidesOf(rootId: string) {
+    return childrenOf(this.mindNodes, rootId).map((branch) => branch.mindSide ?? defaultMindSide)
+  }
+
+  private mindLinksOf(rootId: string) {
+    const nodes = this.mindNodes
+    const treeIds = new Set(descendantsOf(nodes, rootId).map((node) => node.id))
+
+    return this.objects.all().filter((object) => {
+      const target = object.to ? this.objects.get(object.to.objectId) : undefined
+
+      return (
+        object.type === 'connector' &&
+        target !== undefined &&
+        treeIds.has(target.id) &&
+        target.parentId === object.from?.objectId
+      )
+    })
+  }
+
+  private mindRoutingOf(rootId: string): ConnectorRouting {
+    const [link] = this.mindLinksOf(rootId)
+
+    return link?.routing ?? defaultMindRouting
+  }
+
   private arrangeMindTree(nodeId: string) {
-    const nodes = this.objects.all().filter(isMindNode)
+    const nodes = this.mindNodes
     const root = findRoot(nodes, nodeId)
 
     if (!root) {

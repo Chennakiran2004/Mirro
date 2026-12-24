@@ -1,0 +1,1 @@
+export { MindLayoutIcon } from './MindLayoutIcon'

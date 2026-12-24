@@ -5,6 +5,7 @@ import type {
   ConnectorArrows,
   ConnectorEnd,
   ConnectorRouting,
+  MindSide,
   ObjectStyle,
   ObjectType,
   ShapeKind,
@@ -32,6 +33,7 @@ export type NewObjectInput = {
   points?: number[]
   wire?: WireKind
   parentId?: string
+  mindSide?: MindSide
   crop?: number[]
   x: number
   y: number
@@ -46,7 +48,19 @@ export type NewObjectInput = {
 export type ObjectChanges = Partial<
   Pick<
     BoardObject,
-    'x' | 'y' | 'w' | 'h' | 'text' | 'style' | 'z' | 'routing' | 'arrows' | 'src' | 'crop'
+    | 'x'
+    | 'y'
+    | 'w'
+    | 'h'
+    | 'text'
+    | 'style'
+    | 'z'
+    | 'routing'
+    | 'arrows'
+    | 'src'
+    | 'crop'
+    | 'mindSide'
+    | 'collapsed'
   >
 >
 
@@ -75,6 +89,7 @@ const buildObject = (input: NewObjectInput, userId: string): BoardObject => {
     points: input.type === 'stroke' ? input.points : undefined,
     wire: wire?.kind,
     parentId: input.parentId,
+    mindSide: input.mindSide,
     crop: input.type === 'image' ? input.crop : undefined,
     x: input.x,
     y: input.y,

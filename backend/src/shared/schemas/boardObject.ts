@@ -78,6 +78,8 @@ export const boardObjectSchema = z.object({
   points: z.array(z.number()).max(maxStrokeValues).optional(),
   wire: z.enum(wireKinds).optional(),
   parentId: z.string().min(1).max(80).optional(),
+  mindSide: z.enum(['right', 'left', 'top', 'bottom']).optional(),
+  collapsed: z.boolean().optional(),
   crop: z.array(z.number().min(0).max(1)).length(4).optional(),
   x: z.number(),
   y: z.number(),

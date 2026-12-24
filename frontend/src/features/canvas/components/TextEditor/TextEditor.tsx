@@ -6,9 +6,8 @@ import { useTheme } from 'styled-components'
 import type { BoardObject } from '@/shared/types/boardObject'
 
 import { useBoardSession } from '../../providers/BoardSessionProvider'
-import { routeConnector } from '../../services/connectorRoute'
 import { worldToScreen } from '../../services/geometry'
-import { isMindNode } from '../../services/mindMap'
+import { isMindNode, isMindRoot } from '../../services/mindMap'
 import { RichNoteEditor } from '../RichNoteEditor'
 
 import { Editor } from './TextEditor.styles'
@@ -76,7 +75,7 @@ export const TextEditor = observer(() => {
       session.ui.select([editingId])
 
       if (event.key === 'Tab') {
-        session.addMindChild(editingId)
+        session.addMindChild(editingId, event.shiftKey && isMindRoot(object) ? 'left' : undefined)
       }
 
       return
@@ -84,17 +83,13 @@ export const TextEditor = observer(() => {
   }
 
   const buildConnectorStyle = (current: BoardObject): CSSProperties | null => {
-    const source = current.from ? session.objects.get(current.from.objectId) : undefined
-    const target = current.to ? session.objects.get(current.to.objectId) : undefined
+    const route = session.routeFor(current)
 
-    if (!source || !target) {
+    if (!route) {
       return null
     }
 
-    const center = worldToScreen(
-      routeConnector(source, target, current.routing).labelPoint,
-      viewport,
-    )
+    const center = worldToScreen(route.labelPoint, viewport)
 
     return {
       left: center.x - (connectorLabelWidth / 2) * viewport.zoom,

@@ -2,11 +2,20 @@ import type { BoardObject, ConnectorRouting } from '@/shared/types/boardObject'
 
 import { centerOf, connectorPoints } from './geometry'
 import type { Point } from './geometry'
+import { mindSpineInset } from './mindMap'
+import type { MindFlow } from './mindMap'
 
 export type ConnectorRoute = {
   points: number[]
   isCurved: boolean
   labelPoint: Point
+}
+
+type Anchors = {
+  start: Point
+  end: Point
+  first: Point
+  second: Point
 }
 
 const midpoint = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
@@ -44,19 +53,12 @@ const sideAnchors = (source: BoardObject, target: BoardObject) => {
 
 const flatten = (points: Point[]) => points.flatMap((point) => [point.x, point.y])
 
-export const routeConnector = (
-  source: BoardObject,
-  target: BoardObject,
-  routing: ConnectorRouting = 'straight',
-): ConnectorRoute => {
+const buildRoute = (anchors: Anchors, routing: ConnectorRouting): ConnectorRoute => {
+  const { start, end, first, second } = anchors
+
   if (routing === 'straight') {
-    const points = connectorPoints(source, target)
-    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = points
-
-    return { points, isCurved: false, labelPoint: midpoint({ x: x1, y: y1 }, { x: x2, y: y2 }) }
+    return { points: flatten([start, end]), isCurved: false, labelPoint: midpoint(start, end) }
   }
-
-  const { start, end, first, second } = sideAnchors(source, target)
 
   if (routing === 'curved') {
     return {
@@ -72,3 +74,55 @@ export const routeConnector = (
     labelPoint: midpoint(first, second),
   }
 }
+
+export const routeConnector = (
+  source: BoardObject,
+  target: BoardObject,
+  routing: ConnectorRouting = 'straight',
+): ConnectorRoute => {
+  if (routing === 'straight') {
+    const points = connectorPoints(source, target)
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = points
+
+    return { points, isCurved: false, labelPoint: midpoint({ x: x1, y: y1 }, { x: x2, y: y2 }) }
+  }
+
+  return buildRoute(sideAnchors(source, target), routing)
+}
+
+const mindAnchors = (source: BoardObject, target: BoardObject, flow: MindFlow): Anchors => {
+  const from = centerOf(source)
+  const to = centerOf(target)
+
+  if (flow === 'right' || flow === 'left') {
+    const start = { x: flow === 'right' ? source.x + source.w : source.x, y: from.y }
+    const end = { x: flow === 'right' ? target.x : target.x + target.w, y: to.y }
+    const middle = (start.x + end.x) / 2
+
+    return { start, end, first: { x: middle, y: start.y }, second: { x: middle, y: end.y } }
+  }
+
+  if (flow === 'down' || flow === 'up') {
+    const start = { x: from.x, y: flow === 'down' ? source.y + source.h : source.y }
+    const end = { x: to.x, y: flow === 'down' ? target.y : target.y + target.h }
+    const middle = (start.y + end.y) / 2
+
+    return { start, end, first: { x: start.x, y: middle }, second: { x: end.x, y: middle } }
+  }
+
+  const start = {
+    x: source.x + mindSpineInset,
+    y: flow === 'stackDown' ? source.y + source.h : source.y,
+  }
+  const end = { x: target.x, y: to.y }
+  const corner = { x: start.x, y: end.y }
+
+  return { start, end, first: corner, second: corner }
+}
+
+export const routeMindLink = (
+  source: BoardObject,
+  target: BoardObject,
+  routing: ConnectorRouting,
+  flow: MindFlow,
+): ConnectorRoute => buildRoute(mindAnchors(source, target, flow), routing)

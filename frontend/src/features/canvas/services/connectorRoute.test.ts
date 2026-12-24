@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { BoardObject } from '@/shared/types/boardObject'
 
-import { routeConnector } from './connectorRoute'
+import { routeConnector, routeMindLink } from './connectorRoute'
 
 const box = (id: string, x: number, y: number): BoardObject => ({
   id,
@@ -50,5 +50,32 @@ describe('routeConnector', () => {
 
     expect(route.points).toEqual([100, 30, 300, 30])
     expect(route.labelPoint).toEqual({ x: 200, y: 30 })
+  })
+})
+
+describe('routeMindLink', () => {
+  it('leaves the side of the parent even when the child sits far above', () => {
+    const route = routeMindLink(box('a', 0, 400), box('b', 200, 0), 'elbow', 'right')
+
+    expect(route.points).toEqual([100, 430, 150, 430, 150, 30, 200, 30])
+  })
+
+  it('mirrors for a branch on the left', () => {
+    const route = routeMindLink(box('a', 400, 0), box('b', 100, 100), 'straight', 'left')
+
+    expect(route.points).toEqual([400, 30, 200, 130])
+  })
+
+  it('drops from the bottom of the parent into the top of a row child', () => {
+    const route = routeMindLink(box('a', 0, 0), box('b', 200, 200), 'elbow', 'down')
+
+    expect(route.points).toEqual([50, 60, 50, 130, 250, 130, 250, 200])
+  })
+
+  it('runs a spine down the parent and into the side of a stacked child', () => {
+    const route = routeMindLink(box('a', 0, 0), box('b', 44, 100), 'elbow', 'stackDown')
+
+    expect(route.points).toEqual([20, 60, 20, 130, 20, 130, 44, 130])
+    expect(route.isCurved).toBe(false)
   })
 })

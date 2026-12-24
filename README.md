@@ -21,7 +21,7 @@ A longer walkthrough of the real app is in [`frontend/public/videos/mirro-demo.m
 - Images by upload, drag and drop or paste, plus a freehand pen with highlighter and eraser
 - Sticky notes with bold, italic, strikethrough, bullet lists and checklists
 - A wireframe kit of twelve pieces, from buttons and inputs to browser and phone frames
-- Mind maps built from the keyboard, with branches that move together
+- Mind maps built from the keyboard: branches on any side of the main idea, four layouts (right, both sides, top down, left), curved, elbow or straight lines, and collapsible branches
 - Voting rounds and a shared countdown timer for workshops
 - Sharing by invite: the owner approves each editor, others can request access, and a link can allow view-only access
 - Template gallery: 14 ready-made layouts in five categories with search, start a board from a template, add one to free space on an existing board, and save your own

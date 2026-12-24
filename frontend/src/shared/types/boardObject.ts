@@ -52,6 +52,8 @@ export type ConnectorRouting = 'straight' | 'elbow' | 'curved'
 
 export type ConnectorArrows = 'end' | 'both' | 'start' | 'none'
 
+export type MindSide = 'right' | 'left' | 'top' | 'bottom'
+
 export type Anchor = 'top' | 'right' | 'bottom' | 'left' | 'center'
 
 export type TextAlign = 'left' | 'center' | 'right'
@@ -82,6 +84,8 @@ export type BoardObject = {
   points?: number[]
   wire?: WireKind
   parentId?: string
+  mindSide?: MindSide
+  collapsed?: boolean
   crop?: number[]
   x: number
   y: number
